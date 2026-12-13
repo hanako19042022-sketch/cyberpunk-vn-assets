@@ -127,7 +127,7 @@ function getDefaultCalib() {
     : {
         jH: 58, jY: -115, jX: -27,
         mH: 58, mY: -115, mX: -16,
-        hH: 50, hY: -115, hX: -22
+        hH: 68, hY: -74, hX: -21
       };
 }
 
