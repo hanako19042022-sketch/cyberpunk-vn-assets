@@ -1,27 +1,18 @@
-const REPO_OWNER = "hanako19042022-sketch";
-const REPO_NAME = "cyberpunk-vn-assets";
-const BASE = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main/`;
+const BASE = "https://raw.githubusercontent.com/hanako19042022-sketch/cyberpunk-vn-assets/main/";
 const asset = (name) => BASE + encodeURIComponent(name);
 
 const ASSETS = {
-  // Backgrounds & Special Screens
+  // Backgrounds & Special Screens (100% точные имена из твоего репозитория!)
   bg_alley: asset("Alley_background_horizontal.PNG"),
   bg_base: asset("Secret_base_horizontal.PNG"),
-  bg_port: asset("Abandoned_port.PNG"),
-  bg_helicopter: asset("Helicopter.PNG"),
-  bg_rooftop: asset("Rooftop.PNG"),
-  bg_restaurant: asset("Restaurant.PNG"),
-  bg_mafia_basement: asset("Mafia_basement.PNG"),
-  bg_mafia_office: asset("Mafia_boss_office.PNG"),
-  bg_sea: asset("Sea_ending.PNG"),
+  bg_port: asset("Port_warehouse_background.JPG"),
+  bg_helicopter: asset("Helicopter_background.JPG"),
+  bg_rooftop: asset("Rooftop_background.JPG"),
 
   opening: asset("Opening_screen_horizontal.jpg"),
   chapter1: asset("Chapter’s_title_screen_horizontal.PNG"),
   cutscene1: asset("Cutscene_1_horizontal.PNG"),
   cutscene2: asset("Cutscene_2_horizontal.JPG"),
-  cutscene_photo: asset("Cutscene_photo.PNG"),
-  cutscene_ghost: asset("Cutscene_ghost.PNG"),
-  cutscene_lab: asset("Cutscene_lab.PNG"),
   guardians: asset("Guardians.PNG"),
 
   // Jisung Sprites
@@ -64,53 +55,6 @@ const ASSETS = {
   h_surprised: asset("Hyunjin_surprised.PNG"),
   h_thinking: asset("Hyunjin_thinking.PNG")
 };
-
-// ==========================================
-// 🤖 АВТО-ПОИСК ВСЕХ ФОНОВ ИЗ ТВОЕГО GITHUB
-// ==========================================
-const BG_KEYWORDS = {
-  bg_alley: ["alley"],
-  bg_base: ["base", "secret"],
-  bg_port: ["port"],
-  bg_helicopter: ["helicopter", "heli"],
-  bg_rooftop: ["rooftop", "roof", "meteo", "station"],
-  bg_restaurant: ["restaurant", "lotus"],
-  bg_mafia_basement: ["basement"],
-  bg_mafia_office: ["office", "boss"],
-  bg_sea: ["sea", "ending"],
-  opening: ["opening"],
-  chapter1: ["chapter", "title_screen"]
-};
-
-let currentBgKey = null;
-
-// Запрашиваем реальный список файлов в твоём GitHub и подставляем точные имена!
-fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/`)
-  .then(res => res.ok ? res.json() : [])
-  .then(files => {
-    if (!Array.isArray(files)) return;
-    const imageFiles = files
-      .map(f => f.name)
-      .filter(name => /\.(png|jpg|jpeg|webp)$/i.test(name));
-
-    Object.entries(BG_KEYWORDS).forEach(([assetKey, words]) => {
-      // Сначала ищем horizontal версию, если нет — любую подходящую по слову
-      const matched =
-        imageFiles.find(fn => words.some(w => fn.toLowerCase().includes(w)) && fn.toLowerCase().includes("horizontal")) ||
-        imageFiles.find(fn => words.some(w => fn.toLowerCase().includes(w)));
-
-      if (matched) {
-        ASSETS[assetKey] = asset(matched);
-      }
-    });
-
-    // Обновляем уже открытые экраны, если они ждали фон
-    setupLobbyBackgrounds();
-    if (currentBgKey && ASSETS[currentBgKey]) {
-      document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[currentBgKey]}')`;
-    }
-  })
-  .catch(() => {});
 
 // ==========================================
 // 🎵 BGM TRACKS
@@ -278,14 +222,15 @@ function launchChapter(num) {
 
   const chBg = document.getElementById("chapter-bg");
   if (chap.splashBg && ASSETS[chap.splashBg]) {
+    preloadImage(ASSETS[chap.splashBg]);
     chBg.style.backgroundImage = `url('${ASSETS[chap.splashBg]}')`;
   } else if (chBg) {
     chBg.style.backgroundImage = `url('${ASSETS.chapter1}')`;
   }
 
   if (chap.script[0] && chap.script[0].bg && ASSETS[chap.script[0].bg]) {
-    currentBgKey = chap.script[0].bg;
-    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[currentBgKey]}')`;
+    preloadImage(ASSETS[chap.script[0].bg]);
+    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[chap.script[0].bg]}')`;
   }
 
   const lobbyBtn = document.getElementById("lobby-audio-btn");
@@ -373,11 +318,8 @@ function renderStep(stepIndex) {
     playBgm(currentBgmKey === "theme1" ? "theme2" : "theme1");
   }
 
-  if (step.bg) {
-    currentBgKey = step.bg;
-    if (ASSETS[step.bg]) {
-      document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
-    }
+  if (step.bg && ASSETS[step.bg]) {
+    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
   }
   if (step.loc) document.getElementById("hud-location").textContent = step.loc;
   if (step.tag) document.getElementById("speaker-tag").textContent = step.tag;
