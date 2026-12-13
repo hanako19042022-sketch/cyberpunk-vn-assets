@@ -114,41 +114,75 @@ function toggleChaptersModal(show) {
 }
 
 // ==========================================
-// 📐 ПК + МОБИЛЬНЫЙ АДАПТИВ ПЕРСОНАЖЕЙ
+// 📐 НЕЗАВИСИМАЯ КАЛИБРОВКА: ДЖИСОН / МИНХО / ХЁНДЖИН
 // ==========================================
 function getDefaultCalib() {
   const isDesktop = window.innerWidth > 820;
   return isDesktop
-    ? { jH: 85, jY: 0, jX: 8, mH: 85, mY: 0, mX: 10 }
-    : { jH: 58, jY: -115, jX: -24, mH: 58, mY: -115, mX: -16 };
+    ? {
+        jH: 85, jY: 0, jX: 8,
+        mH: 85, mY: 0, mX: 10,
+        hH: 74, hY: 0, hX: 8
+      }
+    : {
+        jH: 58, jY: -115, jX: -27,
+        mH: 58, mY: -115, mX: -16,
+        hH: 50, hY: -115, hX: -22
+      };
 }
 
 let calib = getDefaultCalib();
 let currentSpeakerSide = "narrator";
 let currentRightKey = "";
 
+function syncCalibInputsUI() {
+  if (!document.getElementById("j-h")) return;
+  document.getElementById("j-h").value = calib.jH;
+  document.getElementById("j-y").value = calib.jY;
+  document.getElementById("j-x").value = calib.jX;
+
+  document.getElementById("m-h").value = calib.mH;
+  document.getElementById("m-y").value = calib.mY;
+  document.getElementById("m-x").value = calib.mX;
+
+  document.getElementById("h-h").value = calib.hH;
+  document.getElementById("h-y").value = calib.hY;
+  document.getElementById("h-x").value = calib.hX;
+
+  document.getElementById("lbl-j").textContent = `${calib.jH}vh / ${calib.jY}px / ${calib.jX}vw`;
+  document.getElementById("lbl-m").textContent = `${calib.mH}vh / ${calib.mY}px / ${calib.mX}vw`;
+  document.getElementById("lbl-h").textContent = `${calib.hH}vh / ${calib.hY}px / ${calib.hX}vw`;
+}
+
 function applyCalib() {
   const slotL = document.getElementById("slot-left");
   const slotR = document.getElementById("slot-right");
   if (!slotL || !slotR) return;
 
-  const isMobile = window.innerWidth <= 820;
   const isHyunjinRight = currentRightKey && currentRightKey.startsWith("h_");
 
-  // Одинаковая высота 58vh для всех + чуть разводим по краям, если справа Хёнджин в широком плаще
-  const leftX = isMobile && isHyunjinRight ? calib.jX - 3 : calib.jX;
-  const rightX = isMobile && isHyunjinRight ? calib.mX - 4 : calib.mX;
+  // В меню калибровки показываем ползунки того персонажа, который сейчас в сцене справа
+  const grpMinho = document.getElementById("calib-group-minho");
+  const grpHyunjin = document.getElementById("calib-group-hyunjin");
+  if (grpMinho && grpHyunjin) {
+    grpMinho.style.display = isHyunjinRight ? "none" : "flex";
+    grpHyunjin.style.display = isHyunjinRight ? "flex" : "none";
+  }
+
+  const rH = isHyunjinRight ? calib.hH : calib.mH;
+  const rY = isHyunjinRight ? calib.hY : calib.mY;
+  const rX = isHyunjinRight ? calib.hX : calib.mX;
 
   slotL.style.height = `${calib.jH}vh`;
-  slotL.style.left = `${leftX}vw`;
+  slotL.style.left = `${calib.jX}vw`;
 
-  slotR.style.height = `${calib.mH}vh`;
-  slotR.style.right = `${rightX}vw`;
+  slotR.style.height = `${rH}vh`;
+  slotR.style.right = `${rX}vw`;
 
   const scaleL = currentSpeakerSide === "left" ? 1.04 : 0.97;
   const scaleR = currentSpeakerSide === "right" ? 1.04 : 0.97;
   const liftL = currentSpeakerSide === "left" ? calib.jY - 6 : calib.jY;
-  const liftR = currentSpeakerSide === "right" ? calib.mY - 6 : calib.mY;
+  const liftR = currentSpeakerSide === "right" ? rY - 6 : rY;
 
   slotL.style.transform = `translateY(${liftL}px) scale(${scaleL})`;
   slotR.style.transform = `translateY(${liftR}px) scale(${scaleR})`;
@@ -158,32 +192,28 @@ function updateCalib() {
   calib.jH = parseInt(document.getElementById("j-h").value);
   calib.jY = parseInt(document.getElementById("j-y").value);
   calib.jX = parseInt(document.getElementById("j-x").value);
+
   calib.mH = parseInt(document.getElementById("m-h").value);
   calib.mY = parseInt(document.getElementById("m-y").value);
   calib.mX = parseInt(document.getElementById("m-x").value);
 
-  document.getElementById("lbl-j").textContent = `${calib.jH}vh / ${calib.jY}px / ${calib.jX}vw`;
-  document.getElementById("lbl-m").textContent = `${calib.mH}vh / ${calib.mY}px / ${calib.mX}vw`;
+  calib.hH = parseInt(document.getElementById("h-h").value);
+  calib.hY = parseInt(document.getElementById("h-y").value);
+  calib.hX = parseInt(document.getElementById("h-x").value);
+
+  syncCalibInputsUI();
   applyCalib();
 }
 
 function resetCalib() {
   calib = getDefaultCalib();
-  if (document.getElementById("j-h")) {
-    document.getElementById("j-h").value = calib.jH;
-    document.getElementById("j-y").value = calib.jY;
-    document.getElementById("j-x").value = calib.jX;
-    document.getElementById("m-h").value = calib.mH;
-    document.getElementById("m-y").value = calib.mY;
-    document.getElementById("m-x").value = calib.mX;
-    updateCalib();
-  } else {
-    applyCalib();
-  }
+  syncCalibInputsUI();
+  applyCalib();
 }
 
 window.addEventListener("resize", () => {
   calib = getDefaultCalib();
+  syncCalibInputsUI();
   applyCalib();
   setupLobbyBackgrounds();
   resizeCanvas();

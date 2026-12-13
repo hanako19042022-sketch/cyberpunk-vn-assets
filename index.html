@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GHOST IN THE CODE // Cyberpunk Visual Novel</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
 <div id="app">
@@ -57,7 +57,7 @@
     </div>
   </div>
 
-  <!-- Calibration Panel -->
+  <!-- Calibration Panel (Независимые настройки для Джисона, Минхо и Хёнджина) -->
   <div id="calib-panel" class="modal-panel">
     <div class="modal-header">
       <span>КАЛИБРОВКА ПЕРСОНАЖЕЙ</span>
@@ -65,15 +65,21 @@
     </div>
     <div class="slider-group">
       <label><span>ДЖИСОН (Слева)</span><span id="lbl-j"></span></label>
-      <input type="range" id="j-h" min="45" max="115" value="85" oninput="updateCalib()" />
+      <input type="range" id="j-h" min="40" max="115" value="85" oninput="updateCalib()" />
       <input type="range" id="j-y" min="-180" max="120" value="0" oninput="updateCalib()" />
-      <input type="range" id="j-x" min="-35" max="30" value="8" oninput="updateCalib()" />
+      <input type="range" id="j-x" min="-40" max="30" value="8" oninput="updateCalib()" />
     </div>
-    <div class="slider-group">
-      <label><span>МИНХО / ХЁНДЖИН (Справа)</span><span id="lbl-m"></span></label>
-      <input type="range" id="m-h" min="45" max="115" value="85" oninput="updateCalib()" />
+    <div class="slider-group" id="calib-group-minho">
+      <label><span>МИНХО (Справа)</span><span id="lbl-m"></span></label>
+      <input type="range" id="m-h" min="40" max="115" value="85" oninput="updateCalib()" />
       <input type="range" id="m-y" min="-180" max="120" value="0" oninput="updateCalib()" />
-      <input type="range" id="m-x" min="-35" max="30" value="10" oninput="updateCalib()" />
+      <input type="range" id="m-x" min="-40" max="30" value="10" oninput="updateCalib()" />
+    </div>
+    <div class="slider-group" id="calib-group-hyunjin" style="display:none;">
+      <label><span>ХЁНДЖИН (Справа)</span><span id="lbl-h"></span></label>
+      <input type="range" id="h-h" min="40" max="115" value="74" oninput="updateCalib()" />
+      <input type="range" id="h-y" min="-180" max="120" value="0" oninput="updateCalib()" />
+      <input type="range" id="h-x" min="-40" max="30" value="8" oninput="updateCalib()" />
     </div>
     <button class="hud-btn full-w" onclick="resetCalib()">СБРОСИТЬ ПО УМОЛЧАНИЮ</button>
   </div>
@@ -204,10 +210,10 @@
 </div>
 
 <!-- Modular Chapter Scripts -->
-<script src="chapter1.js?v=9"></script>
-<script src="chapter2.js?v=9"></script>
-<script src="chapter3.js?v=9"></script>
-<script src="chapter4.js?v=9"></script>
-<script src="engine.js?v=9"></script>
+<script src="chapter1.js?v=10"></script>
+<script src="chapter2.js?v=10"></script>
+<script src="chapter3.js?v=10"></script>
+<script src="chapter4.js?v=10"></script>
+<script src="engine.js?v=10"></script>
 </body>
 </html>
