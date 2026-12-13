@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GHOST IN THE CODE // Cyberpunk Visual Novel</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <!-- Backgrounds & FX -->
+  <div id="bg-layer"></div>
+  <div id="bg-overlay"></div>
+  <canvas id="fx-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div id="flash-overlay"></div>
+
+  <!-- Cutscene Layer -->
+  <div id="cutscene-layer">
+    <img id="cutscene-img" alt="Cutscene" />
+    <div id="cutscene-vignette"></div>
+  </div>
+
+  <!-- Guardians Layer -->
+  <div id="guardians-layer">
+    <div class="tactical-scan"></div>
+    <img id="guardians-img" alt="Syndicate Guardians" />
+  </div>
+
+  <!-- Characters Stage -->
+  <div id="stage">
+    <div id="slot-left" class="char-slot" style="opacity:0;">
+      <img id="img-left-fade" class="char-sprite fade-ghost" alt="" />
+      <img id="img-left" class="char-sprite" alt="Jisung" />
+    </div>
+    <div id="slot-right" class="char-slot" style="opacity:0;">
+      <img id="img-right-fade" class="char-sprite fade-ghost" alt="" />
+      <img id="img-right" class="char-sprite" alt="Minho / Hyunjin" />
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="top-hud" style="display:none;">
+    <div class="hud-box">
+      <div class="loc-title" id="hud-location">СЕКТОР 09 // ДОЖДЛИВЫЙ ПЕРЕУЛОК</div>
+      <div class="sync-bar-wrap">
+        <span class="hud-label">СИНХРОНИЗАЦИЯ:</span>
+        <div class="sync-track"><div id="sync-fill"></div></div>
+        <span id="sync-val" class="hud-val">25%</span>
+      </div>
+    </div>
+    <div class="hud-controls">
+      <button class="hud-btn" id="btn-audio" onclick="toggleAudio()">🔇 ЗВУК</button>
+      <button class="hud-btn" onclick="togglePanel('log-panel')">📜 ЛОГ</button>
+      <button class="hud-btn" onclick="togglePanel('calib-panel')">⚙️ ПОЗИЦИЯ</button>
+      <button class="hud-btn" onclick="returnToMenu()">⌂ ГЛАВЫ</button>
+    </div>
+  </div>
+
+  <!-- Calibration Panel -->
+  <div id="calib-panel" class="modal-panel">
+    <div class="modal-header">
+      <span>КАЛИБРОВКА ПЕРСОНАЖЕЙ</span>
+      <button class="close-modal" onclick="togglePanel('calib-panel')">✕</button>
+    </div>
+    <div class="slider-group">
+      <label><span>ДЖИСОН (Слева)</span><span id="lbl-j"></span></label>
+      <input type="range" id="j-h" min="45" max="115" value="85" oninput="updateCalib()" />
+      <input type="range" id="j-y" min="-180" max="120" value="0" oninput="updateCalib()" />
+      <input type="range" id="j-x" min="-35" max="30" value="8" oninput="updateCalib()" />
+    </div>
+    <div class="slider-group">
+      <label><span>МИНХО / ХЁНДЖИН (Справа)</span><span id="lbl-m"></span></label>
+      <input type="range" id="m-h" min="45" max="115" value="85" oninput="updateCalib()" />
+      <input type="range" id="m-y" min="-180" max="120" value="0" oninput="updateCalib()" />
+      <input type="range" id="m-x" min="-35" max="30" value="10" oninput="updateCalib()" />
+    </div>
+    <button class="hud-btn full-w" onclick="resetCalib()">СБРОСИТЬ ПО УМОЛЧАНИЮ</button>
+  </div>
+
+  <!-- Log Panel -->
+  <div id="log-panel" class="modal-panel">
+    <div class="modal-header">
+      <span>АРХИВ ДИАЛОГОВ</span>
+      <button class="close-modal" onclick="togglePanel('log-panel')">✕</button>
+    </div>
+    <div id="log-content"></div>
+  </div>
+
+  <!-- Choices Overlay -->
+  <div id="choices-overlay">
+    <div class="choice-prompt" id="choice-prompt">ВЫБЕРИТЕ ДЕЙСТВИЕ</div>
+    <div id="choices-list"></div>
+  </div>
+
+  <!-- Dialogue Box -->
+  <div id="dialogue-wrap" style="display:none;" onclick="nextLine()">
+    <div id="dialogue-box" class="speaker-narrator">
+      <div class="speaker-header">
+        <div id="speaker-badge">
+          <span class="speaker-dot"></span>
+          <span id="speaker-name">РАССКАЗЧИК</span>
+        </div>
+        <span id="speaker-tag">SCENE 01</span>
+      </div>
+      <div id="dialogue-text"></div>
+      <div class="dialogue-footer">
+        <span id="progress-text">01 / 25</span>
+        <span class="next-indicator">ДАЛЕЕ [ → / SPACE / КЛИК ] ▼</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opening Screen (Lobby) -->
+  <div id="opening-screen" class="fullscreen-screen lobby-active">
+    <div id="opening-bg" class="animated-screen-bg"></div>
+    <canvas id="lobby-canvas"></canvas>
+    <div class="lobby-grid-overlay"></div>
+
+    <!-- Top Cyber Telemetry Bar + Lobby Audio Toggle -->
+    <div class="lobby-top-bar">
+      <div class="telemetry-pill">
+        <span class="pulse-dot"></span>
+        <span>SYS.ONLINE // NEURAL_LINK v4.2</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; pointer-events:auto;">
+        <div class="telemetry-pill right">
+          <span>SECTOR: NEO-SEOUL // ENCRYPTION: AES-4096</span>
+        </div>
+        <button id="lobby-audio-btn" class="hud-btn" onclick="toggleAudio()" style="pointer-events:auto;">🔇 ЗВУК</button>
+      </div>
+    </div>
+
+    <div class="screen-content lobby-content">
+      <div class="eyebrow neon-flicker">PROJECT // NEON PROTOCOL — MINSUNG EDITION</div>
+      <h1 class="glitch-title hero-glitch" data-text="GHOST IN THE CODE">GHOST IN THE CODE</h1>
+      <p class="screen-sub">Киберпанк-триллер о взломанном контракте, хакере-призраке и киллере с переписанной памятью.</p>
+
+      <div class="chapter-grid">
+        <button class="chap-card" onclick="launchChapter(1)">
+          <span class="card-shine"></span>
+          <span class="chap-num">CHAPTER I // ВВОДНАЯ</span>
+          <span class="chap-name">Контракт в переулке</span>
+          <span class="chap-status">● ДОСТУПНО</span>
+        </button>
+        <button class="chap-card" onclick="launchChapter(2)">
+          <span class="card-shine"></span>
+          <span class="chap-num">CHAPTER II // ПОРТ И КРЫША</span>
+          <span class="chap-name">Операция без наркоза</span>
+          <span class="chap-status">● ДОСТУПНО</span>
+        </button>
+        <button class="chap-card locked-soon" onclick="launchChapter(3)">
+          <span class="card-shine"></span>
+          <span class="chap-num">CHAPTER III // ПОДВАЛ</span>
+          <span class="chap-name">Ловушка Мафии</span>
+          <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
+        </button>
+        <button class="chap-card locked-soon" onclick="launchChapter(4)">
+          <span class="card-shine"></span>
+          <span class="chap-num">CHAPTER IV // ФИНАЛ</span>
+          <span class="chap-name">Цена свободы</span>
+          <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter Title Splash -->
+  <div id="chapter-screen" class="fullscreen-screen" style="display:none; opacity:0;">
+    <div id="chapter-bg" class="animated-screen-bg"></div>
+    <canvas id="splash-canvas"></canvas>
+    <div class="screen-content">
+      <div class="eyebrow crimson neon-flicker" id="splash-num">CHAPTER I // ВВОДНАЯ</div>
+      <h2 class="glitch-title" id="splash-title">GHOST IN THE CODE</h2>
+      <p class="screen-sub" id="splash-desc">Неоновый дождь, проваленный заказ и смертельный союз.</p>
+      <button class="primary-btn" onclick="beginActiveChapter()">НАЧАТЬ ГЛАВУ ▶</button>
+    </div>
+  </div>
+
+  <!-- Ending Dossier Screen -->
+  <div id="ending-screen">
+    <div class="dossier-card">
+      <div class="dossier-stamp" id="ending-stamp">CHAPTER COMPLETED</div>
+      <h2 id="ending-title">ФИНАЛ ГЛАВЫ</h2>
+      <p id="ending-desc"></p>
+      <div class="dossier-stats">
+        СИНХРОНИЗАЦИЯ ДЖИСОН ↔ МИНХО: <span id="final-sync">50%</span>
+        <div id="ending-next-hint"></div>
+      </div>
+      <div class="dossier-actions">
+        <button class="primary-btn" id="btn-next-chapter" onclick="proceedNextChapter()">СЛЕДУЮЩАЯ ГЛАВА →</button>
+        <button class="hud-btn" onclick="returnToMenu()">⌂ ВЫБОР ГЛАВЫ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modular Chapter Scripts -->
+<script src="chapter1.js"></script>
+<script src="chapter2.js"></script>
+<script src="chapter3.js"></script>
+<script src="chapter4.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
