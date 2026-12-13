@@ -53,7 +53,7 @@
       <button class="hud-btn" id="btn-audio" onclick="toggleAudio()">🔇 ЗВУК</button>
       <button class="hud-btn" onclick="togglePanel('log-panel')">📜 ЛОГ</button>
       <button class="hud-btn" onclick="togglePanel('calib-panel')">⚙️ ПОЗИЦИЯ</button>
-      <button class="hud-btn" onclick="returnToMenu()">⌂ ГЛАВЫ</button>
+      <button class="hud-btn" onclick="returnToMenu()">⌂ МЕНЮ</button>
     </div>
   </div>
 
@@ -111,7 +111,7 @@
     </div>
   </div>
 
-  <!-- Opening Screen (Lobby) -->
+  <!-- Opening Screen (Clean Lobby) -->
   <div id="opening-screen" class="fullscreen-screen lobby-active">
     <div id="opening-bg" class="animated-screen-bg"></div>
     <canvas id="lobby-canvas"></canvas>
@@ -119,48 +119,59 @@
 
     <!-- Top Cyber Telemetry Bar + Lobby Audio Toggle -->
     <div class="lobby-top-bar">
-      <div class="telemetry-pill">
+      <div class="telemetry-pill hide-mobile">
         <span class="pulse-dot"></span>
         <span>SYS.ONLINE // NEURAL_LINK v4.2</span>
       </div>
-      <div style="display:flex; align-items:center; gap:10px; pointer-events:auto;">
-        <div class="telemetry-pill right">
-          <span>SECTOR: NEO-SEOUL // ENCRYPTION: AES-4096</span>
+      <div class="lobby-top-right">
+        <div class="telemetry-pill right hide-mobile">
+          <span>SECTOR: NEO-SEOUL // AES-4096</span>
         </div>
-        <button id="lobby-audio-btn" class="hud-btn" onclick="toggleAudio()" style="pointer-events:auto;">🔇 ЗВУК</button>
+        <button id="lobby-audio-btn" class="hud-btn" onclick="toggleAudio()">🔇 ЗВУК</button>
       </div>
     </div>
 
+    <!-- Clean Hero Content (Не перекрывает обложку!) -->
     <div class="screen-content lobby-content">
       <div class="eyebrow neon-flicker">PROJECT // NEON PROTOCOL — MINSUNG EDITION</div>
       <h1 class="glitch-title hero-glitch" data-text="GHOST IN THE CODE">GHOST IN THE CODE</h1>
       <p class="screen-sub">Киберпанк-триллер о взломанном контракте, хакере-призраке и киллере с переписанной памятью.</p>
 
-      <div class="chapter-grid">
-        <button class="chap-card" onclick="launchChapter(1)">
-          <span class="card-shine"></span>
-          <span class="chap-num">CHAPTER I // ВВОДНАЯ</span>
-          <span class="chap-name">Контракт в переулке</span>
-          <span class="chap-status">● ДОСТУПНО</span>
-        </button>
-        <button class="chap-card" onclick="launchChapter(2)">
-          <span class="card-shine"></span>
-          <span class="chap-num">CHAPTER II // ПОРТ И КРЫША</span>
-          <span class="chap-name">Операция без наркоза</span>
-          <span class="chap-status">● ДОСТУПНО</span>
-        </button>
-        <button class="chap-card locked-soon" onclick="launchChapter(3)">
-          <span class="card-shine"></span>
-          <span class="chap-num">CHAPTER III // ПОДВАЛ</span>
-          <span class="chap-name">Ловушка Мафии</span>
-          <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
-        </button>
-        <button class="chap-card locked-soon" onclick="launchChapter(4)">
-          <span class="card-shine"></span>
-          <span class="chap-num">CHAPTER IV // ФИНАЛ</span>
-          <span class="chap-name">Цена свободы</span>
-          <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
-        </button>
+      <div class="lobby-actions">
+        <button class="primary-btn" onclick="launchChapter(1)">▶ ИГРАТЬ</button>
+        <button class="secondary-btn" onclick="toggleChaptersModal(true)">☰ ВЫБОР ГЛАВЫ</button>
+      </div>
+    </div>
+
+    <!-- Отдельное компактное окно выбора глав -->
+    <div id="chapters-modal" class="chapters-modal" onclick="if(event.target===this) toggleChaptersModal(false)">
+      <div class="chapters-modal-card">
+        <div class="modal-header">
+          <span>ВЫБОР ГЛАВЫ // АРХИВ ПРОТОКОЛА</span>
+          <button class="close-modal" onclick="toggleChaptersModal(false)">✕</button>
+        </div>
+        <div class="chapter-grid">
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(1)">
+            <span class="chap-num">CHAPTER I // ВВОДНАЯ</span>
+            <span class="chap-name">Контракт в переулке</span>
+            <span class="chap-status">● ДОСТУПНО</span>
+          </button>
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(2)">
+            <span class="chap-num">CHAPTER II // ПОРТ И КРЫША</span>
+            <span class="chap-name">Операция без наркоза</span>
+            <span class="chap-status">● ДОСТУПНО</span>
+          </button>
+          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(3)">
+            <span class="chap-num">CHAPTER III // ПОДВАЛ</span>
+            <span class="chap-name">Ловушка Мафии</span>
+            <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
+          </button>
+          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(4)">
+            <span class="chap-num">CHAPTER IV // ФИНАЛ</span>
+            <span class="chap-name">Цена свободы</span>
+            <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -168,7 +179,6 @@
   <!-- Chapter Title Splash -->
   <div id="chapter-screen" class="fullscreen-screen" style="display:none; opacity:0;">
     <div id="chapter-bg" class="animated-screen-bg"></div>
-    <canvas id="splash-canvas"></canvas>
     <div class="screen-content">
       <div class="eyebrow crimson neon-flicker" id="splash-num">CHAPTER I // ВВОДНАЯ</div>
       <h2 class="glitch-title" id="splash-title">GHOST IN THE CODE</h2>
@@ -189,7 +199,7 @@
       </div>
       <div class="dossier-actions">
         <button class="primary-btn" id="btn-next-chapter" onclick="proceedNextChapter()">СЛЕДУЮЩАЯ ГЛАВА →</button>
-        <button class="hud-btn" onclick="returnToMenu()">⌂ ВЫБОР ГЛАВЫ</button>
+        <button class="hud-btn" onclick="returnToMenu()">⌂ В МЕНЮ</button>
       </div>
     </div>
   </div>

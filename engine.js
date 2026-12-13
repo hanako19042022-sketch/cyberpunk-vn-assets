@@ -1,12 +1,15 @@
-const BASE = "https://raw.githubusercontent.com/hanako19042022-sketch/cyberpunk-vn-assets/main/";
+const REPO_OWNER = "hanako19042022-sketch";
+const REPO_NAME = "cyberpunk-vn-assets";
+const BASE = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main/`;
 const asset = (name) => BASE + encodeURIComponent(name);
 
 const ASSETS = {
-  // Backgrounds & Special Screens (Горизонтальные 16:9!)
+  // Backgrounds & Special Screens
   bg_alley: asset("Alley_background_horizontal.PNG"),
   bg_base: asset("Secret_base_horizontal.PNG"),
   bg_port: asset("Abandoned_port.PNG"),
   bg_helicopter: asset("Helicopter.PNG"),
+  bg_rooftop: asset("Rooftop.PNG"),
   bg_restaurant: asset("Restaurant.PNG"),
   bg_mafia_basement: asset("Mafia_basement.PNG"),
   bg_mafia_office: asset("Mafia_boss_office.PNG"),
@@ -47,41 +50,108 @@ const ASSETS = {
   m_thinking: asset("Minho_thinking.PNG"),
   m_shy: asset("Minho_shy.PNG"),
   m_shy2: asset("Minho_shy2.PNG"),
-  m_upset: asset("Minho_upset .PNG")
+  m_upset: asset("Minho_upset .PNG"),
+
+  // Hyunjin Sprites
+  h_normal: asset("Hyunjin_calm.PNG"),
+  h_calm: asset("Hyunjin_calm.PNG"),
+  h_angry: asset("Hyunjin_angry.PNG"),
+  h_concerned: asset("Hyunjin_concerned.PNG"),
+  h_happy: asset("Hyunjin_happy.PNG"),
+  h_sad: asset("Hyunjin_sad.PNG"),
+  h_smile: asset("Hyunjin_smile.PNG"),
+  h_smirk: asset("Hyunjin_smirk.PNG"),
+  h_surprised: asset("Hyunjin_surprised.PNG"),
+  h_thinking: asset("Hyunjin_thinking.PNG")
 };
 
 // ==========================================
-// 🎵 BGM TRACKS (Твои саундтреки с GitHub)
+// 🤖 АВТО-ПОИСК ВСЕХ ФОНОВ ИЗ ТВОЕГО GITHUB
+// ==========================================
+const BG_KEYWORDS = {
+  bg_alley: ["alley"],
+  bg_base: ["base", "secret"],
+  bg_port: ["port"],
+  bg_helicopter: ["helicopter", "heli"],
+  bg_rooftop: ["rooftop", "roof", "meteo", "station"],
+  bg_restaurant: ["restaurant", "lotus"],
+  bg_mafia_basement: ["basement"],
+  bg_mafia_office: ["office", "boss"],
+  bg_sea: ["sea", "ending"],
+  opening: ["opening"],
+  chapter1: ["chapter", "title_screen"]
+};
+
+let currentBgKey = null;
+
+// Запрашиваем реальный список файлов в твоём GitHub и подставляем точные имена!
+fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/`)
+  .then(res => res.ok ? res.json() : [])
+  .then(files => {
+    if (!Array.isArray(files)) return;
+    const imageFiles = files
+      .map(f => f.name)
+      .filter(name => /\.(png|jpg|jpeg|webp)$/i.test(name));
+
+    Object.entries(BG_KEYWORDS).forEach(([assetKey, words]) => {
+      // Сначала ищем horizontal версию, если нет — любую подходящую по слову
+      const matched =
+        imageFiles.find(fn => words.some(w => fn.toLowerCase().includes(w)) && fn.toLowerCase().includes("horizontal")) ||
+        imageFiles.find(fn => words.some(w => fn.toLowerCase().includes(w)));
+
+      if (matched) {
+        ASSETS[assetKey] = asset(matched);
+      }
+    });
+
+    // Обновляем уже открытые экраны, если они ждали фон
+    setupLobbyBackgrounds();
+    if (currentBgKey && ASSETS[currentBgKey]) {
+      document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[currentBgKey]}')`;
+    }
+  })
+  .catch(() => {});
+
+// ==========================================
+// 🎵 BGM TRACKS
 // ==========================================
 const BGM_TRACKS = {
   theme1: asset("Ghost — main theme.mp3"),
   theme2: asset("Ghost — main theme 2.mp3")
 };
 
-// Preload core images
-Object.values(ASSETS).forEach(src => { const img = new Image(); img.src = src; });
+const preloadedUrls = new Set();
+function preloadImage(url) {
+  if (!url || preloadedUrls.has(url)) return;
+  preloadedUrls.add(url);
+  const img = new Image();
+  img.src = url;
+}
 
-// ==========================================
-// 🖼️ LOBBY & SPLASH BACKGROUNDS (16:9)
-// ==========================================
+preloadImage(ASSETS.opening);
+
 function setupLobbyBackgrounds() {
   const opBg = document.getElementById("opening-bg");
-  const opScreen = document.getElementById("opening-screen");
-  if (opBg) {
-    opBg.style.backgroundImage = `url('${ASSETS.opening}')`;
-  } else if (opScreen) {
-    opScreen.style.backgroundImage = `url('${ASSETS.opening}')`;
-  }
+  if (opBg) opBg.style.backgroundImage = `url('${ASSETS.opening}')`;
 
   const chBg = document.getElementById("chapter-bg");
-  const chScreen = document.getElementById("chapter-screen");
   if (chBg) chBg.style.backgroundImage = `url('${ASSETS.chapter1}')`;
-  else if (chScreen) chScreen.style.backgroundImage = `url('${ASSETS.chapter1}')`;
 
   const guardImg = document.getElementById("guardians-img");
   if (guardImg) guardImg.src = ASSETS.guardians;
 }
 setupLobbyBackgrounds();
+
+// ==========================================
+// 🗂️ МОДАЛЬНОЕ ОКНО ВЫБОРА ГЛАВ
+// ==========================================
+function toggleChaptersModal(show) {
+  playSfx(show ? "ui_open" : "ui_close");
+  const modal = document.getElementById("chapters-modal");
+  if (!modal) return;
+  if (show) modal.classList.add("active");
+  else modal.classList.remove("active");
+}
 
 // ==========================================
 // 📐 ПК + МОБИЛЬНЫЙ АДАПТИВ ПЕРСОНАЖЕЙ
@@ -90,7 +160,7 @@ function getDefaultCalib() {
   const isDesktop = window.innerWidth > 820;
   return isDesktop
     ? { jH: 85, jY: 0, jX: 8, mH: 85, mY: 0, mX: 10 }
-    : { jH: 60, jY: -120, jX: -25, mH: 60, mY: -120, mX: -11 };
+    : { jH: 58, jY: -115, jX: -22, mH: 58, mY: -115, mX: -12 };
 }
 
 let calib = getDefaultCalib();
@@ -107,10 +177,10 @@ function applyCalib() {
   slotR.style.height = `${calib.mH}vh`;
   slotR.style.right = `${calib.mX}vw`;
 
-  const scaleL = currentSpeakerSide === "left" ? 1.05 : 0.97;
-  const scaleR = currentSpeakerSide === "right" ? 1.05 : 0.97;
-  const liftL = currentSpeakerSide === "left" ? calib.jY - 8 : calib.jY;
-  const liftR = currentSpeakerSide === "right" ? calib.mY - 8 : calib.mY;
+  const scaleL = currentSpeakerSide === "left" ? 1.04 : 0.97;
+  const scaleR = currentSpeakerSide === "right" ? 1.04 : 0.97;
+  const liftL = currentSpeakerSide === "left" ? calib.jY - 6 : calib.jY;
+  const liftR = currentSpeakerSide === "right" ? calib.mY - 6 : calib.mY;
 
   slotL.style.transform = `translateY(${liftL}px) scale(${scaleL})`;
   slotR.style.transform = `translateY(${liftR}px) scale(${scaleR})`;
@@ -172,8 +242,8 @@ function setSpriteSmooth(side, newSrc) {
     mainImg.src = newSrc;
 
     requestAnimationFrame(() => {
-      ghostImg.style.transition = "opacity 0.36s ease";
-      mainImg.style.transition = "opacity 0.36s ease";
+      ghostImg.style.transition = "opacity 0.3s ease";
+      mainImg.style.transition = "opacity 0.3s ease";
       ghostImg.style.opacity = "0";
       mainImg.style.opacity = "1";
     });
@@ -206,10 +276,16 @@ function launchChapter(num) {
   document.getElementById("splash-title").textContent = chap.title;
   document.getElementById("splash-desc").textContent = chap.desc;
 
+  const chBg = document.getElementById("chapter-bg");
   if (chap.splashBg && ASSETS[chap.splashBg]) {
-    const chBg = document.getElementById("chapter-bg");
-    if (chBg) chBg.style.backgroundImage = `url('${ASSETS[chap.splashBg]}')`;
-    else document.getElementById("chapter-screen").style.backgroundImage = `url('${ASSETS[chap.splashBg]}')`;
+    chBg.style.backgroundImage = `url('${ASSETS[chap.splashBg]}')`;
+  } else if (chBg) {
+    chBg.style.backgroundImage = `url('${ASSETS.chapter1}')`;
+  }
+
+  if (chap.script[0] && chap.script[0].bg && ASSETS[chap.script[0].bg]) {
+    currentBgKey = chap.script[0].bg;
+    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[currentBgKey]}')`;
   }
 
   const lobbyBtn = document.getElementById("lobby-audio-btn");
@@ -224,7 +300,7 @@ function launchChapter(num) {
     op.style.display = "none";
     ch.style.display = "flex";
     requestAnimationFrame(() => { ch.style.opacity = "1"; });
-  }, 550);
+  }, 450);
 }
 
 function beginActiveChapter() {
@@ -239,7 +315,7 @@ function beginActiveChapter() {
     logHistory = [];
     resetCalib();
     renderStep(0);
-  }, 550);
+  }, 450);
 }
 
 function returnToMenu() {
@@ -261,12 +337,25 @@ function returnToMenu() {
   requestAnimationFrame(() => { op.style.opacity = "1"; });
 }
 
+function preloadUpcomingSteps(chap, currentIndex) {
+  for (let offset = 1; offset <= 3; offset++) {
+    const s = chap.script[currentIndex + offset];
+    if (!s) break;
+    if (s.bg && ASSETS[s.bg]) preloadImage(ASSETS[s.bg]);
+    if (s.left && ASSETS[s.left]) preloadImage(ASSETS[s.left]);
+    if (s.right && ASSETS[s.right]) preloadImage(ASSETS[s.right]);
+    if (typeof s.cutscene === "string" && ASSETS[s.cutscene]) preloadImage(ASSETS[s.cutscene]);
+  }
+}
+
 function renderStep(stepIndex) {
   const chap = window.CHAPTERS[activeChapNum];
   if (!chap) return;
   idx = stepIndex;
   const step = chap.script[idx];
   if (!step) return;
+
+  preloadUpcomingSteps(chap, idx);
 
   if (step.end) {
     showEnding(step);
@@ -284,8 +373,11 @@ function renderStep(stepIndex) {
     playBgm(currentBgmKey === "theme1" ? "theme2" : "theme1");
   }
 
-  if (step.bg && ASSETS[step.bg]) {
-    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
+  if (step.bg) {
+    currentBgKey = step.bg;
+    if (ASSETS[step.bg]) {
+      document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
+    }
   }
   if (step.loc) document.getElementById("hud-location").textContent = step.loc;
   if (step.tag) document.getElementById("speaker-tag").textContent = step.tag;
@@ -344,9 +436,10 @@ function renderStep(stepIndex) {
     playSfx(step.sfx);
   }
 
-  logHistory.push({ name: step.name, text: step.text.replace(/<[^>]*>/g, "") });
+  const cleanText = (step.text || "").replace(/<[^>]*>/g, "");
+  logHistory.push({ name: step.name || "РАССКАЗЧИК", text: cleanText });
   updateLogUI();
-  typeText(step.text, step.speaker || "narrator");
+  typeText(step.text || "", step.speaker || "narrator");
 }
 
 function typeText(htmlText, speakerType = "narrator") {
@@ -381,6 +474,11 @@ function nextLine() {
   const step = chap.script[idx];
   if (!step) return;
 
+  if (step.choice) {
+    showChoices(step);
+    return;
+  }
+
   if (typing) {
     clearInterval(typeTimer);
     document.getElementById("dialogue-text").innerHTML = currentFullText;
@@ -390,15 +488,20 @@ function nextLine() {
   }
 
   playSfx("next");
-  if (typeof step.jumpTo === "number") renderStep(step.jumpTo);
-  else renderStep(idx + 1);
+  if (typeof step.jumpTo === "number") {
+    renderStep(step.jumpTo);
+  } else if (typeof step.jumpTo === "string") {
+    const targetIdx = chap.script.findIndex(s => s.id === step.jumpTo);
+    renderStep(targetIdx !== -1 ? targetIdx : idx + 1);
+  } else {
+    renderStep(idx + 1);
+  }
 }
 
 // =========================================================================
-// ⌨️ УПРАВЛЕНИЕ С КЛАВИАТУРЫ (Стрелки → / ↓, Space, Enter и цифры 1 / 2)
+// ⌨️ УПРАВЛЕНИЕ С КЛАВИАТУРЫ
 // =========================================================================
 document.addEventListener("keydown", (e) => {
-  // Игнорируем нажатия, если открыт экран меню или заставки главы
   const opVisible = document.getElementById("opening-screen").style.display !== "none";
   const chVisible = document.getElementById("chapter-screen").style.display !== "none";
   const endVisible = document.getElementById("ending-screen").classList.contains("active");
@@ -411,7 +514,6 @@ document.addEventListener("keydown", (e) => {
 
   if (opVisible || chVisible || endVisible) return;
 
-  // Если открыто окно выбора — поддерживаем выбор цифрами 1 / 2 / 3
   const choicesOverlay = document.getElementById("choices-overlay");
   if (choicesOverlay && choicesOverlay.classList.contains("active")) {
     const btns = choicesOverlay.querySelectorAll(".choice-btn");
@@ -421,18 +523,15 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Закрытие модальных окон по Escape
   if (e.code === "Escape") {
     document.getElementById("calib-panel").classList.remove("active");
     document.getElementById("log-panel").classList.remove("active");
     return;
   }
 
-  // Листание диалогов по →, ↓, Пробелу или Enter
   const dialogueWrap = document.getElementById("dialogue-wrap");
   if (dialogueWrap && dialogueWrap.style.display !== "none") {
     if (e.code === "ArrowRight" || e.code === "ArrowDown" || e.code === "Space" || e.code === "Enter") {
-      // Не срабатываем повторно, если фокус на кнопке HUD
       if (document.activeElement && document.activeElement.tagName === "BUTTON") {
         document.activeElement.blur();
       }
@@ -446,22 +545,35 @@ function showChoices(step) {
   playSfx("choice_open");
   const overlay = document.getElementById("choices-overlay");
   const list = document.getElementById("choices-list");
-  document.getElementById("choice-prompt").textContent = step.prompt;
+  const chap = window.CHAPTERS[activeChapNum];
+  if (!overlay || !list) return;
+
+  const dWrap = document.getElementById("dialogue-wrap");
+  if (dWrap) dWrap.style.display = "none";
+
+  document.getElementById("choice-prompt").textContent = step.prompt || "ВЫБЕРИТЕ ДЕЙСТВИЕ";
   list.innerHTML = "";
 
-  step.options.forEach(opt => {
+  (step.options || []).forEach(opt => {
     const btn = document.createElement("button");
     btn.className = "choice-btn";
-    btn.innerHTML = `<span>${opt.label}</span><span class="choice-tag">${opt.tag}</span>`;
+    btn.innerHTML = `<span>${opt.label}</span><span class="choice-tag">${opt.tag || ""}</span>`;
     btn.onmouseenter = () => playSfx("hover");
     btn.onclick = () => {
       sync = Math.max(0, Math.min(100, sync + (opt.syncDelta || 0)));
       updateSyncUI();
       overlay.classList.remove("active");
+      if (dWrap) dWrap.style.display = "block";
       playSfx("select");
       logHistory.push({ name: "ВЫБОР", text: opt.label });
       updateLogUI();
-      renderStep(opt.next);
+
+      if (typeof opt.next === "string" && chap) {
+        const targetIdx = chap.script.findIndex(s => s.id === opt.next);
+        renderStep(targetIdx !== -1 ? targetIdx : idx + 1);
+      } else {
+        renderStep(opt.next);
+      }
     };
     list.appendChild(btn);
   });
@@ -541,7 +653,7 @@ function triggerFlash() {
 }
 
 // =========================================================================
-// 🌧️ RAIN CANVAS (Сцена) + ✨ LOBBY PARTICLES CANVAS (Неоновые искры в лобби)
+// 🌧️ ЛЁГКИЙ RAIN CANVAS + LOBBY PARTICLES
 // =========================================================================
 const canvas = document.getElementById("fx-canvas");
 const ctx = canvas ? canvas.getContext("2d") : null;
@@ -551,36 +663,37 @@ function resizeCanvas() {
   if (!canvas) return;
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
-  drops = Array.from({ length: 95 }, () => ({
+  const count = window.innerWidth <= 820 ? 32 : 75;
+  drops = Array.from({ length: count }, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
-    len: 12 + Math.random() * 18,
-    speed: 9 + Math.random() * 10,
-    alpha: 0.12 + Math.random() * 0.24
+    len: 12 + Math.random() * 16,
+    speed: 9 + Math.random() * 9,
+    alpha: 0.14 + Math.random() * 0.22
   }));
 }
 resizeCanvas();
 
 function drawRain() {
-  if (ctx && canvas) {
+  const dialogueVisible = document.getElementById("dialogue-wrap")?.style.display !== "none";
+  if (ctx && canvas && dialogueVisible) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(140, 225, 255, 0.22)";
+    ctx.beginPath();
     for (const d of drops) {
-      ctx.strokeStyle = `rgba(140, 225, 255, ${d.alpha})`;
-      ctx.beginPath();
       ctx.moveTo(d.x, d.y);
       ctx.lineTo(d.x - 2, d.y + d.len);
-      ctx.stroke();
       d.y += d.speed;
       d.x -= 1.2;
       if (d.y > canvas.height) { d.y = -20; d.x = Math.random() * canvas.width; }
     }
+    ctx.stroke();
   }
   requestAnimationFrame(drawRain);
 }
 drawRain();
 
-// Lobby Neon Sparks
 const lobbyCanvas = document.getElementById("lobby-canvas");
 const lCtx = lobbyCanvas ? lobbyCanvas.getContext("2d") : null;
 let sparks = [];
@@ -589,27 +702,26 @@ function resizeLobbyCanvas() {
   if (!lobbyCanvas) return;
   lobbyCanvas.width = window.innerWidth;
   lobbyCanvas.height = window.innerHeight;
-  sparks = Array.from({ length: 65 }, () => ({
+  const count = window.innerWidth <= 820 ? 22 : 50;
+  sparks = Array.from({ length: count }, () => ({
     x: Math.random() * lobbyCanvas.width,
     y: Math.random() * lobbyCanvas.height,
-    r: 1 + Math.random() * 2.2,
-    vy: -0.4 - Math.random() * 1.1,
-    vx: (Math.random() - 0.5) * 0.5,
-    color: Math.random() > 0.35 ? "0, 243, 255" : "255, 42, 109",
-    alpha: 0.25 + Math.random() * 0.55
+    r: 1.2 + Math.random() * 2,
+    vy: -0.4 - Math.random() * 0.9,
+    vx: (Math.random() - 0.5) * 0.4,
+    isCyan: Math.random() > 0.35
   }));
 }
 resizeLobbyCanvas();
 
 function drawLobbySparks() {
-  if (lCtx && lobbyCanvas) {
+  const opVisible = document.getElementById("opening-screen")?.style.display !== "none";
+  if (lCtx && lobbyCanvas && opVisible) {
     lCtx.clearRect(0, 0, lobbyCanvas.width, lobbyCanvas.height);
     for (const s of sparks) {
       lCtx.beginPath();
       lCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      lCtx.fillStyle = `rgba(${s.color}, ${s.alpha})`;
-      lCtx.shadowBlur = 10;
-      lCtx.shadowColor = `rgba(${s.color}, 0.9)`;
+      lCtx.fillStyle = s.isCyan ? "rgba(0, 243, 255, 0.55)" : "rgba(255, 42, 109, 0.55)";
       lCtx.fill();
 
       s.y += s.vy;
@@ -625,7 +737,7 @@ function drawLobbySparks() {
 drawLobbySparks();
 
 // =========================================================================
-// 🎧 ADVANCED AUDIO ENGINE: Auto-Start in Lobby + Smooth Crossfade + SFX
+// 🎧 AUDIO ENGINE
 // =========================================================================
 let audioCtx = null;
 let audioOn = false;
@@ -697,7 +809,7 @@ function toggleAudio(forceOn = null, isAuto = false) {
 
 function fadeAudioVolume(audioEl, fromVol, toVol, durationMs, onDone) {
   if (!audioEl) return;
-  const steps = 30;
+  const steps = 25;
   const stepTime = durationMs / steps;
   const delta = (toVol - fromVol) / steps;
   let currentStep = 0;
@@ -800,6 +912,7 @@ function playTypeTick(speaker) {
   let baseFreq = 540;
   if (speaker === "jisung") baseFreq = 680 + Math.random() * 60;
   else if (speaker === "minho") baseFreq = 390 + Math.random() * 35;
+  else if (speaker === "hyunjin") baseFreq = 510 + Math.random() * 45;
   else baseFreq = 480 + Math.random() * 30;
 
   osc.type = "sine";
@@ -907,35 +1020,6 @@ function playSfx(type) {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + 0.5);
-
-  } else if (type === "scan") {
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(800, now);
-    osc.frequency.linearRampToValueAtTime(1400, now + 0.15);
-    osc.frequency.linearRampToValueAtTime(950, now + 0.3);
-    gain.gain.setValueAtTime(0.07, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.34);
-
-  } else if (type === "heartbeat") {
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(65, now);
-    osc.frequency.exponentialRampToValueAtTime(30, now + 0.15);
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.18);
-
-    const osc2 = audioCtx.createOscillator();
-    const gain2 = audioCtx.createGain();
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(58, now + 0.22);
-    osc2.frequency.exponentialRampToValueAtTime(28, now + 0.38);
-    gain2.gain.setValueAtTime(0.22, now + 0.22);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-    osc2.connect(gain2); gain2.connect(audioCtx.destination);
-    osc2.start(now + 0.22); osc2.stop(now + 0.42);
   }
 }
 
