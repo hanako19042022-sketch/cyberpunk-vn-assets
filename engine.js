@@ -2,7 +2,7 @@ const BASE = "https://raw.githubusercontent.com/hanako19042022-sketch/cyberpunk-
 const asset = (name) => BASE + encodeURIComponent(name);
 
 const ASSETS = {
-  // Backgrounds & Special Screens (100% точные имена из твоего репозитория!)
+  // Backgrounds & Special Screens
   bg_alley: asset("Alley_background_horizontal.PNG"),
   bg_base: asset("Secret_base_horizontal.PNG"),
   bg_port: asset("Port_warehouse_background.JPG"),
@@ -10,9 +10,16 @@ const ASSETS = {
   bg_rooftop: asset("Rooftop_background.JPG"),
 
   opening: asset("Opening_screen_horizontal.jpg"),
+  opening_mobile: asset("Opening_screen.PNG"),
   chapter1: asset("Chapter’s_title_screen_horizontal.PNG"),
+  chapter1_mobile: asset("Chapter’s_title_screen.PNG"),
+
+  // Cutscenes (Горизонтальные для ПК и Вертикальные для телефона)
   cutscene1: asset("Cutscene_1_horizontal.PNG"),
+  cutscene1_mobile: asset("Cutscene_1.jpg"),
   cutscene2: asset("Cutscene_2_horizontal.JPG"),
+  cutscene2_mobile: asset("Cutscene_2.JPG"),
+
   guardians: asset("Guardians.PNG"),
 
   // Jisung Sprites
@@ -56,6 +63,15 @@ const ASSETS = {
   h_thinking: asset("Hyunjin_thinking.PNG")
 };
 
+// Возвращает вертикальный ассет на телефоне (если он есть) и горизонтальный на ПК
+function getResponsiveAsset(key) {
+  const isMobile = window.innerWidth <= 820;
+  if (isMobile && ASSETS[key + "_mobile"]) {
+    return ASSETS[key + "_mobile"];
+  }
+  return ASSETS[key];
+}
+
 // ==========================================
 // 🎵 BGM TRACKS
 // ==========================================
@@ -72,14 +88,14 @@ function preloadImage(url) {
   img.src = url;
 }
 
-preloadImage(ASSETS.opening);
+preloadImage(getResponsiveAsset("opening"));
 
 function setupLobbyBackgrounds() {
   const opBg = document.getElementById("opening-bg");
-  if (opBg) opBg.style.backgroundImage = `url('${ASSETS.opening}')`;
+  if (opBg) opBg.style.backgroundImage = `url('${getResponsiveAsset("opening")}')`;
 
   const chBg = document.getElementById("chapter-bg");
-  if (chBg) chBg.style.backgroundImage = `url('${ASSETS.chapter1}')`;
+  if (chBg) chBg.style.backgroundImage = `url('${getResponsiveAsset("chapter1")}')`;
 
   const guardImg = document.getElementById("guardians-img");
   if (guardImg) guardImg.src = ASSETS.guardians;
@@ -109,16 +125,22 @@ function getDefaultCalib() {
 
 let calib = getDefaultCalib();
 let currentSpeakerSide = "narrator";
+let currentRightKey = "";
 
 function applyCalib() {
   const slotL = document.getElementById("slot-left");
   const slotR = document.getElementById("slot-right");
   if (!slotL || !slotR) return;
 
+  const isMobile = window.innerWidth <= 820;
+  // На телефоне увеличиваем Хёнджина на +8%, чтобы он совпадал по росту с остальными
+  const isHyunjinRight = currentRightKey && currentRightKey.startsWith("h_");
+  const rightHeight = isMobile && isHyunjinRight ? calib.mH + 8 : calib.mH;
+
   slotL.style.height = `${calib.jH}vh`;
   slotL.style.left = `${calib.jX}vw`;
 
-  slotR.style.height = `${calib.mH}vh`;
+  slotR.style.height = `${rightHeight}vh`;
   slotR.style.right = `${calib.mX}vw`;
 
   const scaleL = currentSpeakerSide === "left" ? 1.04 : 0.97;
@@ -161,6 +183,7 @@ function resetCalib() {
 window.addEventListener("resize", () => {
   calib = getDefaultCalib();
   applyCalib();
+  setupLobbyBackgrounds();
   resizeCanvas();
   resizeLobbyCanvas();
 });
@@ -221,11 +244,12 @@ function launchChapter(num) {
   document.getElementById("splash-desc").textContent = chap.desc;
 
   const chBg = document.getElementById("chapter-bg");
-  if (chap.splashBg && ASSETS[chap.splashBg]) {
-    preloadImage(ASSETS[chap.splashBg]);
-    chBg.style.backgroundImage = `url('${ASSETS[chap.splashBg]}')`;
+  if (chap.splashBg && getResponsiveAsset(chap.splashBg)) {
+    const splashUrl = getResponsiveAsset(chap.splashBg);
+    preloadImage(splashUrl);
+    chBg.style.backgroundImage = `url('${splashUrl}')`;
   } else if (chBg) {
-    chBg.style.backgroundImage = `url('${ASSETS.chapter1}')`;
+    chBg.style.backgroundImage = `url('${getResponsiveAsset("chapter1")}')`;
   }
 
   if (chap.script[0] && chap.script[0].bg && ASSETS[chap.script[0].bg]) {
@@ -289,7 +313,9 @@ function preloadUpcomingSteps(chap, currentIndex) {
     if (s.bg && ASSETS[s.bg]) preloadImage(ASSETS[s.bg]);
     if (s.left && ASSETS[s.left]) preloadImage(ASSETS[s.left]);
     if (s.right && ASSETS[s.right]) preloadImage(ASSETS[s.right]);
-    if (typeof s.cutscene === "string" && ASSETS[s.cutscene]) preloadImage(ASSETS[s.cutscene]);
+    if (typeof s.cutscene === "string" && getResponsiveAsset(s.cutscene)) {
+      preloadImage(getResponsiveAsset(s.cutscene));
+    }
   }
 }
 
@@ -327,7 +353,8 @@ function renderStep(stepIndex) {
   const cutLayer = document.getElementById("cutscene-layer");
   if (step.cutscene) {
     const cKey = typeof step.cutscene === "string" ? step.cutscene : "cutscene1";
-    if (ASSETS[cKey]) document.getElementById("cutscene-img").src = ASSETS[cKey];
+    const cUrl = getResponsiveAsset(cKey);
+    if (cUrl) document.getElementById("cutscene-img").src = cUrl;
     cutLayer.classList.add("active");
   } else if (step.cutscene === false) {
     cutLayer.classList.remove("active");
@@ -348,8 +375,10 @@ function renderStep(stepIndex) {
   }
 
   if (step.right === null) {
+    currentRightKey = "";
     slotR.style.opacity = "0";
   } else if (step.right && ASSETS[step.right]) {
+    currentRightKey = step.right;
     setSpriteSmooth("right", ASSETS[step.right]);
     slotR.style.opacity = "1";
   }
