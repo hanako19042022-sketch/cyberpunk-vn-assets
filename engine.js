@@ -120,7 +120,7 @@ function getDefaultCalib() {
   const isDesktop = window.innerWidth > 820;
   return isDesktop
     ? { jH: 85, jY: 0, jX: 8, mH: 85, mY: 0, mX: 10 }
-    : { jH: 58, jY: -115, jX: -22, mH: 58, mY: -115, mX: -12 };
+    : { jH: 58, jY: -115, jX: -24, mH: 58, mY: -115, mX: -16 };
 }
 
 let calib = getDefaultCalib();
@@ -133,15 +133,17 @@ function applyCalib() {
   if (!slotL || !slotR) return;
 
   const isMobile = window.innerWidth <= 820;
-  // На телефоне увеличиваем Хёнджина на +8%, чтобы он совпадал по росту с остальными
   const isHyunjinRight = currentRightKey && currentRightKey.startsWith("h_");
-  const rightHeight = isMobile && isHyunjinRight ? calib.mH + 8 : calib.mH;
+
+  // Одинаковая высота 58vh для всех + чуть разводим по краям, если справа Хёнджин в широком плаще
+  const leftX = isMobile && isHyunjinRight ? calib.jX - 3 : calib.jX;
+  const rightX = isMobile && isHyunjinRight ? calib.mX - 4 : calib.mX;
 
   slotL.style.height = `${calib.jH}vh`;
-  slotL.style.left = `${calib.jX}vw`;
+  slotL.style.left = `${leftX}vw`;
 
-  slotR.style.height = `${rightHeight}vh`;
-  slotR.style.right = `${calib.mX}vw`;
+  slotR.style.height = `${calib.mH}vh`;
+  slotR.style.right = `${rightX}vw`;
 
   const scaleL = currentSpeakerSide === "left" ? 1.04 : 0.97;
   const scaleR = currentSpeakerSide === "right" ? 1.04 : 0.97;
