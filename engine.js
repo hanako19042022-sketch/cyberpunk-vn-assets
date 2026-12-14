@@ -9,6 +9,11 @@ const ASSETS = {
   bg_helicopter: asset("Helicopter_background.JPG"),
   bg_rooftop: asset("Rooftop_background.JPG"),
 
+  // Chapter 3 Backgrounds
+  bg_restaurant: asset("Bg_restaurant .JPG"),
+  bg_basement: asset("Bg_basement.JPG"),
+  bg_office: asset("Bg_office.JPG"),
+
   opening: asset("Opening_screen_horizontal.jpg"),
   opening_mobile: asset("Opening_screen.PNG"),
   chapter1: asset("Chapter’s_title_screen_horizontal.PNG"),
@@ -19,6 +24,10 @@ const ASSETS = {
   cutscene1_mobile: asset("Cutscene_1.jpg"),
   cutscene2: asset("Cutscene_2_horizontal.JPG"),
   cutscene2_mobile: asset("Cutscene_2.JPG"),
+  cutscene3_1: asset("Cutscene_3_1_horizontal.PNG"),
+  cutscene3_1_mobile: asset("Cutscene_3_1.JPG"),
+  cutscene3_2: asset("Cutscene_3_2_horizontal.PNG"),
+  cutscene3_2_mobile: asset("Cutscene_3_2.PNG"),
 
   guardians: asset("Guardians.PNG"),
 
@@ -60,7 +69,12 @@ const ASSETS = {
   h_smile: asset("Hyunjin_smile.PNG"),
   h_smirk: asset("Hyunjin_smirk.PNG"),
   h_surprised: asset("Hyunjin_surprised.PNG"),
-  h_thinking: asset("Hyunjin_thinking.PNG")
+  h_thinking: asset("Hyunjin_thinking.PNG"),
+
+  // Mafia Sprites (Chapter 3)
+  mafia_boss: asset("Mafia_boss.PNG"),
+  mafia_boss_smirk: asset("Mafia_boss_smirk.PNG"),
+  mafia_guard: asset("Mafia_guard.PNG")
 };
 
 // Возвращает вертикальный ассет на телефоне (если он есть) и горизонтальный на ПК
