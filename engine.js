@@ -77,7 +77,6 @@ const ASSETS = {
   mafia_guard: asset("Mafia_guard.PNG")
 };
 
-// Возвращает вертикальный ассет на телефоне (если он есть) и горизонтальный на ПК
 function getResponsiveAsset(key) {
   const isMobile = window.innerWidth <= 820;
   if (isMobile && ASSETS[key + "_mobile"]) {
@@ -128,7 +127,7 @@ function toggleChaptersModal(show) {
 }
 
 // ==========================================
-// 📐 НЕЗАВИСИМАЯ КАЛИБРОВКА: ДЖИСОН / МИНХО / ХЁНДЖИН
+// 📐 НЕЗАВИСИМАЯ КАЛИБРОВКА: ДЖИСОН / МИНХО / ХЁНДЖИН / МАФИЯ
 // ==========================================
 function getDefaultCalib() {
   const isDesktop = window.innerWidth > 820;
@@ -147,6 +146,7 @@ function getDefaultCalib() {
 
 let calib = getDefaultCalib();
 let currentSpeakerSide = "narrator";
+let currentLeftKey = "";
 let currentRightKey = "";
 
 function syncCalibInputsUI() {
@@ -174,8 +174,8 @@ function applyCalib() {
   if (!slotL || !slotR) return;
 
   const isHyunjinRight = currentRightKey && currentRightKey.startsWith("h_");
+  const isMafiaLeft = currentLeftKey && currentLeftKey.startsWith("mafia_");
 
-  // В меню калибровки показываем ползунки того персонажа, который сейчас в сцене справа
   const grpMinho = document.getElementById("calib-group-minho");
   const grpHyunjin = document.getElementById("calib-group-hyunjin");
   if (grpMinho && grpHyunjin) {
@@ -187,8 +187,11 @@ function applyCalib() {
   const rY = isHyunjinRight ? calib.hY : calib.mY;
   const rX = isHyunjinRight ? calib.hX : calib.mX;
 
+  // Сдвигаем Босса Мафии и Бойца чуть правее, чтобы плечо не упиралось в край экрана
+  const mafiaOffsetX = isMafiaLeft ? (window.innerWidth > 820 ? 5 : 14) : 0;
+
   slotL.style.height = `${calib.jH}vh`;
-  slotL.style.left = `${calib.jX}vw`;
+  slotL.style.left = `${calib.jX + mafiaOffsetX}vw`;
 
   slotR.style.height = `${rH}vh`;
   slotR.style.right = `${rX}vw`;
@@ -414,8 +417,10 @@ function renderStep(stepIndex) {
   const slotR = document.getElementById("slot-right");
 
   if (step.left === null) {
+    currentLeftKey = "";
     slotL.style.opacity = "0";
   } else if (step.left && ASSETS[step.left]) {
+    currentLeftKey = step.left;
     setSpriteSmooth("left", ASSETS[step.left]);
     slotL.style.opacity = "1";
   }
@@ -448,8 +453,8 @@ function renderStep(stepIndex) {
     `${String(idx + 1).padStart(2, "0")} / ${chap.script.length - 1}`;
 
   if (step.sfx) {
-    if (["impact", "flash", "gunshot", "alarm"].includes(step.sfx)) triggerShake();
-    if (step.sfx === "impact" || step.sfx === "flash" || step.sfx === "gunshot") triggerFlash();
+    if (["impact", "flash", "gunshot", "alarm", "explosion", "slash"].includes(step.sfx)) triggerShake();
+    if (["impact", "flash", "gunshot", "explosion"].includes(step.sfx)) triggerFlash();
     playSfx(step.sfx);
   }
 
@@ -754,7 +759,7 @@ function drawLobbySparks() {
 drawLobbySparks();
 
 // =========================================================================
-// 🎧 AUDIO ENGINE
+// 🎧 AUDIO ENGINE + РАСШИРЕННЫЕ SFX (ВЫСТРЕЛЫ, УДАРЫ, ТАЙМЕР, СЕРДЦЕБИЕНИЕ)
 // =========================================================================
 let audioCtx = null;
 let audioOn = false;
@@ -945,6 +950,33 @@ function playTypeTick(speaker) {
   osc.stop(now + 0.03);
 }
 
+// Генератор белого шума для выстрелов, взрывов и ударов
+function playNoiseBurst(duration, filterFreq, filterType, volume) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const bufSize = Math.floor(audioCtx.sampleRate * duration);
+  const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.8);
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(filterFreq, now);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start(now);
+}
+
 function playSfx(type) {
   if (!audioOn || !audioCtx) return;
   const now = audioCtx.currentTime;
@@ -1009,14 +1041,75 @@ function playSfx(type) {
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + 0.1);
 
-  } else if (type === "impact" || type === "flash") {
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(28, now + 0.38);
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+  } else if (type === "gunshot") {
+    // Сочный выстрел: резкий щелчок + пороховой хвост
+    playNoiseBurst(0.28, 1800, "bandpass", 0.42);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.42);
+    osc.start(now); osc.stop(now + 0.19);
+
+  } else if (type === "impact" || type === "flash" || type === "explosion") {
+    // Тяжёлый удар / ДЫЩЬ / выбитая дверь / падение из вентиляции
+    playNoiseBurst(0.35, 420, "lowpass", 0.36);
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(26, now + 0.42);
+    gain.gain.setValueAtTime(0.38, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.46);
+
+  } else if (type === "slash") {
+    // Резкий свист удара в рукопашной
+    playNoiseBurst(0.16, 2600, "highpass", 0.25);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.16);
+
+  } else if (type === "beep") {
+    // Двойной писк таймера бомбы 03:00
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1320, now);
+    osc.frequency.setValueAtTime(1320, now + 0.14);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.setValueAtTime(0.001, now + 0.08);
+    gain.gain.setValueAtTime(0.14, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.25);
+
+  } else if (type === "snip") {
+    // Металлический щелчок перерезанного провода
+    playNoiseBurst(0.07, 4500, "highpass", 0.32);
+    osc.type = "square";
+    osc.frequency.setValueAtTime(1800, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.08);
+
+  } else if (type === "heartbeat") {
+    // Глухой двойной стук сердца (тук-тук)
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(72, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.12);
+    osc.frequency.setValueAtTime(68, now + 0.22);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.36);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    gain.gain.setValueAtTime(0.26, now + 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.4);
 
   } else if (type === "glitch") {
     osc.type = "square";
@@ -1033,7 +1126,7 @@ function playSfx(type) {
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(460, now);
     osc.frequency.linearRampToValueAtTime(220, now + 0.45);
-    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.setValueAtTime(0.13, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + 0.5);
