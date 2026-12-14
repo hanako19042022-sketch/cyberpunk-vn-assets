@@ -323,7 +323,7 @@ function toggleChaptersModal(show) {
 function getDefaultCalib() {
   const isDesktop = window.innerWidth > 820;
   return isDesktop
-    ? { jH: 85, jY: 0, jX: 8, mH: 85, mY: 0, mX: 10, hH: 86, hY: 0, hX: 8 }
+    ? { jH: 85, jY: 0, jX: 8, mH: 85, mY: 0, mX: 10, hH: 88, hY: 0, hX: 8 }
     : { jH: 58, jY: -115, jX: -27, mH: 58, mY: -115, mX: -16, hH: 68, hY: -74, hX: -21 };
 }
 
