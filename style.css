@@ -52,6 +52,12 @@ body, html {
   100% { transform: translate3d(-14%, 0px, 0); }
 }
 
+@keyframes guardiansPanDesktop {
+  0% { transform: translate3d(-16%, 0px, 0); }
+  50% { transform: translate3d(16%, 0px, 0); }
+  100% { transform: translate3d(-16%, 0px, 0); }
+}
+
 @keyframes neonFlicker {
   0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
     opacity: 1;
@@ -199,6 +205,15 @@ body, html {
   filter: contrast(1.12) saturate(1.18);
   will-change: transform;
   animation: guardiansPan 9s ease-in-out infinite;
+}
+@media (min-width: 821px) {
+  #guardians-img {
+    width: auto;
+    height: 92vh;
+    min-width: 0;
+    margin-top: 2vh;
+    animation: guardiansPanDesktop 11s ease-in-out infinite;
+  }
 }
 .tactical-scan {
   position: absolute; inset: 0;
