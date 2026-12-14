@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GHOST IN THE CODE // Cyberpunk Visual Novel</title>
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
 <div id="app">
   <!-- Backgrounds & FX -->
   <div id="bg-layer"></div>
   <div id="bg-overlay"></div>
+  <div id="scene-curtain"></div>
   <canvas id="fx-canvas"></canvas>
   <div class="scanlines"></div>
   <div id="flash-overlay"></div>
@@ -39,14 +40,33 @@
     </div>
   </div>
 
+  <!-- Achievement Toast -->
+  <div id="achievement-toast">
+    <div class="toast-icon" id="toast-icon">🏆</div>
+    <div>
+      <div class="toast-eyebrow">ДОСТИЖЕНИЕ РАЗБЛОКИРОВАНО</div>
+      <div class="toast-title" id="toast-title">Название</div>
+      <div class="toast-desc" id="toast-desc">Описание</div>
+    </div>
+  </div>
+
   <!-- Top HUD -->
   <div id="top-hud" style="display:none;">
     <div class="hud-box">
       <div class="loc-title" id="hud-location">СЕКТОР 09 // ДОЖДЛИВЫЙ ПЕРЕУЛОК</div>
-      <div class="sync-bar-wrap">
-        <span class="hud-label">СИНХРОНИЗАЦИЯ:</span>
-        <div class="sync-track"><div id="sync-fill"></div></div>
-        <span id="sync-val" class="hud-val">25%</span>
+      <div class="stats-row">
+        <div class="sync-bar-wrap">
+          <span class="hud-label">СИНХРОНИЗАЦИЯ:</span>
+          <div class="sync-track"><div id="sync-fill"></div></div>
+          <span id="sync-val" class="hud-val">15%</span>
+          <span id="sync-delta" class="stat-delta-badge"></span>
+        </div>
+        <div class="sync-bar-wrap">
+          <span class="hud-label ctrl">КОНТРОЛЬ:</span>
+          <div class="sync-track"><div id="ctrl-fill"></div></div>
+          <span id="ctrl-val" class="hud-val">15%</span>
+          <span id="ctrl-delta" class="stat-delta-badge"></span>
+        </div>
       </div>
     </div>
     <div class="hud-controls">
@@ -57,7 +77,7 @@
     </div>
   </div>
 
-  <!-- Calibration Panel (Независимые настройки для Джисона, Минхо и Хёнджина) -->
+  <!-- Calibration Panel -->
   <div id="calib-panel" class="modal-panel">
     <div class="modal-header">
       <span>КАЛИБРОВКА ПЕРСОНАЖЕЙ</span>
@@ -142,12 +162,14 @@
       <p class="screen-sub">Киберпанк-триллер о взломанном контракте, хакере-призраке и киллере с переписанной памятью.</p>
 
       <div class="lobby-actions">
-        <button class="primary-btn" onclick="launchChapter(1)">▶ ИГРАТЬ</button>
-        <button class="secondary-btn" onclick="toggleChaptersModal(true)">☰ ВЫБОР ГЛАВЫ</button>
+        <button class="primary-btn" onclick="startNewRun()">▶ ИГРАТЬ</button>
+        <button class="secondary-btn" onclick="toggleChaptersModal(true)">☰ ГЛАВЫ</button>
+        <button class="secondary-btn gold" onclick="openAchievementsModal()">🏆 АЧИВКИ</button>
+        <button class="secondary-btn" onclick="openGalleryModal()">🖼️ ГАЛЕРЕЯ</button>
       </div>
     </div>
 
-    <!-- Отдельное компактное окно выбора глав -->
+    <!-- Модалка выбора глав -->
     <div id="chapters-modal" class="chapters-modal" onclick="if(event.target===this) toggleChaptersModal(false)">
       <div class="chapters-modal-card">
         <div class="modal-header">
@@ -155,22 +177,22 @@
           <button class="close-modal" onclick="toggleChaptersModal(false)">✕</button>
         </div>
         <div class="chapter-grid">
-          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(1)">
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(1, true)">
             <span class="chap-num">CHAPTER I // ВВОДНАЯ</span>
             <span class="chap-name">Контракт в переулке</span>
             <span class="chap-status">● ДОСТУПНО</span>
           </button>
-          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(2)">
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(2, false)">
             <span class="chap-num">CHAPTER II // ПОРТ И КРЫША</span>
             <span class="chap-name">Операция без наркоза</span>
             <span class="chap-status">● ДОСТУПНО</span>
           </button>
-          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(3)">
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(3, false)">
             <span class="chap-num">CHAPTER III // THE GAMBIT</span>
             <span class="chap-name">Гамбит в Золотом Лотосе</span>
             <span class="chap-status">● ДОСТУПНО</span>
           </button>
-          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(4)">
+          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(4, false)">
             <span class="chap-num">CHAPTER IV // ФИНАЛ</span>
             <span class="chap-name">Цена свободы</span>
             <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
@@ -178,6 +200,33 @@
         </div>
       </div>
     </div>
+
+    <!-- Модалка Ачивок -->
+    <div id="achievements-modal" class="chapters-modal" onclick="if(event.target===this) closeAchievementsModal()">
+      <div class="chapters-modal-card">
+        <div class="modal-header">
+          <span>ДОСТИЖЕНИЯ // NEURAL_TROPHIES (<span id="ach-counter">0/9</span>)</span>
+          <button class="close-modal" onclick="closeAchievementsModal()">✕</button>
+        </div>
+        <div class="ach-grid" id="achievements-list"></div>
+      </div>
+    </div>
+
+    <!-- Модалка Галереи Катсцен -->
+    <div id="gallery-modal" class="chapters-modal" onclick="if(event.target===this) closeGalleryModal()">
+      <div class="chapters-modal-card">
+        <div class="modal-header">
+          <span>АРХИВ КАТСЦЕН // MEMORY_DUMP (<span id="cg-counter">0/4</span>)</span>
+          <button class="close-modal" onclick="closeGalleryModal()">✕</button>
+        </div>
+        <div class="gallery-grid" id="gallery-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Полноэкранный просмотр арт-катсцены -->
+  <div id="cg-lightbox" onclick="this.classList.remove('active')">
+    <img id="cg-lightbox-img" alt="Cutscene Fullscreen" />
   </div>
 
   <!-- Chapter Title Splash -->
@@ -198,7 +247,7 @@
       <h2 id="ending-title">ФИНАЛ ГЛАВЫ</h2>
       <p id="ending-desc"></p>
       <div class="dossier-stats">
-        СИНХРОНИЗАЦИЯ ДЖИСОН ↔ МИНХО: <span id="final-sync">50%</span>
+        СИНХРОНИЗАЦИЯ: <span id="final-sync">15%</span> &nbsp;|&nbsp; КОНТРОЛЬ: <span id="final-ctrl">15%</span>
         <div id="ending-next-hint"></div>
       </div>
       <div class="dossier-actions">
@@ -210,10 +259,10 @@
 </div>
 
 <!-- Modular Chapter Scripts -->
-<script src="chapter1.js?v=13"></script>
-<script src="chapter2.js?v=13"></script>
-<script src="chapter3.js?v=13"></script>
-<script src="chapter4.js?v=13"></script>
-<script src="engine.js?v=13"></script>
+<script src="chapter1.js?v=20"></script>
+<script src="chapter2.js?v=20"></script>
+<script src="chapter3.js?v=20"></script>
+<script src="chapter4.js?v=20"></script>
+<script src="engine.js?v=20"></script>
 </body>
 </html>

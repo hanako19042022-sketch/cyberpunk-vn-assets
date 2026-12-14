@@ -71,7 +71,7 @@ const ASSETS = {
   h_surprised: asset("Hyunjin_surprised.PNG"),
   h_thinking: asset("Hyunjin_thinking.PNG"),
 
-  // Mafia Sprites (Chapter 3)
+  // Mafia Sprites
   mafia_boss: asset("Mafia_boss.PNG"),
   mafia_boss_smirk: asset("Mafia_boss_smirk.PNG"),
   mafia_guard: asset("Mafia_guard.PNG")
@@ -86,6 +86,176 @@ function getResponsiveAsset(key) {
 }
 
 // ==========================================
+// 🏆 БАЗА АЧИВОК И ГАЛЕРЕИ КАТСЦЕН (LOCALSTORAGE)
+// ==========================================
+const ACHIEVEMENTS_DB = [
+  { id: "ch1_done", icon: "🌧️", title: "Протокол взлома", desc: "Завершить Главу I и заключить вынужденный альянс." },
+  { id: "port_smile", icon: "📸", title: "Улыбочку, зверушка!", desc: "Поймать Минхо в объектив под прицелом Синдиката." },
+  { id: "heli_escape", icon: "🚁", title: "Такси на триста метров", desc: "Сбежать из горящего порта на вертолёте Хёнджина." },
+  { id: "ch2_done", icon: "⚡", title: "Без наркоза", desc: "Завершить Главу II и разорвать поводок Синдиката." },
+  { id: "vent_drop", icon: "🕳️", title: "С неба на голову", desc: "Эффектно свалиться на Минхо прямо из вентиляции в подвале Мафии." },
+  { id: "bomb_defuse", icon: "⏱️", title: "Четыре секунды до пепла", desc: "Обезвредить бомбу в кабинете Главы Мафии." },
+  { id: "ch3_done", icon: "👻", title: "Двое против Призрака", desc: "Завершить Главу III и выжить в руинах империи." },
+  { id: "cold_executioner", icon: "❄️", title: "Ледяной палач", desc: "Накопить 45%+ Контроля, не дрогнув ни перед врагом, ни перед хакером.", secret: true },
+  { id: "true_resonance", icon: "💠", title: "Полный резонанс", desc: "Раскрыть закрытый выбор доверия в кабинете Главы Мафии.", secret: true }
+];
+
+const GALLERY_DB = [
+  { id: "cutscene1", title: "Глава I // У кирпичной стены" },
+  { id: "cutscene2", title: "Глава II // Вспышка в порту" },
+  { id: "cutscene3_1", title: "Глава III // Приземление из вентиляции" },
+  { id: "cutscene3_2", title: "Глава III // Минута тишины в подвале" }
+];
+
+const STORAGE_KEY = "ghost_in_the_code_meta_v1";
+let metaProgress = {
+  achievements: [],
+  unlockedCG: [],
+  savedSync: 15,
+  savedCtrl: 15
+};
+
+function loadMetaProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      metaProgress = {
+        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+        unlockedCG: Array.isArray(parsed.unlockedCG) ? parsed.unlockedCG : [],
+        savedSync: typeof parsed.savedSync === "number" ? parsed.savedSync : 15,
+        savedCtrl: typeof parsed.savedCtrl === "number" ? parsed.savedCtrl : 15
+      };
+    }
+  } catch (e) {}
+}
+
+function saveMetaProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(metaProgress));
+  } catch (e) {}
+}
+
+loadMetaProgress();
+
+let toastQueue = [];
+let toastShowing = false;
+
+function unlockAchievement(id) {
+  if (!id || metaProgress.achievements.includes(id)) return;
+  const ach = ACHIEVEMENTS_DB.find(a => a.id === id);
+  if (!ach) return;
+
+  metaProgress.achievements.push(id);
+  saveMetaProgress();
+  toastQueue.push(ach);
+  processToastQueue();
+}
+
+function processToastQueue() {
+  if (toastShowing || toastQueue.length === 0) return;
+  toastShowing = true;
+  const ach = toastQueue.shift();
+
+  const toast = document.getElementById("achievement-toast");
+  if (toast) {
+    document.getElementById("toast-icon").textContent = ach.icon;
+    document.getElementById("toast-title").textContent = ach.title;
+    document.getElementById("toast-desc").textContent = ach.desc;
+    playSfx("achievement");
+    toast.classList.add("active");
+
+    setTimeout(() => {
+      toast.classList.remove("active");
+      setTimeout(() => {
+        toastShowing = false;
+        processToastQueue();
+      }, 450);
+    }, 3400);
+  } else {
+    toastShowing = false;
+  }
+}
+
+function unlockCG(cgId) {
+  if (!cgId || metaProgress.unlockedCG.includes(cgId)) return;
+  if (!GALLERY_DB.some(g => g.id === cgId)) return;
+  metaProgress.unlockedCG.push(cgId);
+  saveMetaProgress();
+}
+
+function openAchievementsModal() {
+  playSfx("ui_open");
+  const modal = document.getElementById("achievements-modal");
+  const list = document.getElementById("achievements-list");
+  const counter = document.getElementById("ach-counter");
+
+  counter.textContent = `${metaProgress.achievements.length}/${ACHIEVEMENTS_DB.length}`;
+  list.innerHTML = ACHIEVEMENTS_DB.map(a => {
+    const unlocked = metaProgress.achievements.includes(a.id);
+    const title = unlocked ? a.title : (a.secret ? "??? СЕКРЕТНОЕ ДОСТИЖЕНИЕ" : a.title);
+    const desc = unlocked ? a.desc : (a.secret ? "Условие скрыто до разблокировки." : a.desc);
+    return `
+      <div class="ach-card ${unlocked ? "" : "locked"}">
+        <div class="ach-icon">${unlocked ? a.icon : "🔒"}</div>
+        <div>
+          <div class="ach-title">${title}</div>
+          <div class="ach-desc">${desc}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  modal.classList.add("active");
+}
+
+function closeAchievementsModal() {
+  playSfx("ui_close");
+  document.getElementById("achievements-modal").classList.remove("active");
+}
+
+function openGalleryModal() {
+  playSfx("ui_open");
+  const modal = document.getElementById("gallery-modal");
+  const list = document.getElementById("gallery-list");
+  const counter = document.getElementById("cg-counter");
+
+  counter.textContent = `${metaProgress.unlockedCG.length}/${GALLERY_DB.length}`;
+  list.innerHTML = GALLERY_DB.map(cg => {
+    const unlocked = metaProgress.unlockedCG.includes(cg.id);
+    if (unlocked) {
+      const imgUrl = getResponsiveAsset(cg.id);
+      return `
+        <div class="cg-card" onclick="openCgLightbox('${imgUrl}')">
+          <img src="${imgUrl}" alt="${cg.title}" />
+          <div class="cg-caption">${cg.title}</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="cg-card locked">
+        <div>🔒 ENCRYPTED</div>
+        <div style="font-size:10px; margin-top:4px; opacity:0.75;">${cg.title}</div>
+      </div>
+    `;
+  }).join("");
+
+  modal.classList.add("active");
+}
+
+function closeGalleryModal() {
+  playSfx("ui_close");
+  document.getElementById("gallery-modal").classList.remove("active");
+}
+
+function openCgLightbox(url) {
+  playSfx("confirm");
+  const lb = document.getElementById("cg-lightbox");
+  document.getElementById("cg-lightbox-img").src = url;
+  lb.classList.add("active");
+}
+
+// ==========================================
 // 🎵 BGM TRACKS
 // ==========================================
 const BGM_TRACKS = {
@@ -95,10 +265,14 @@ const BGM_TRACKS = {
 
 const preloadedUrls = new Set();
 function preloadImage(url) {
-  if (!url || preloadedUrls.has(url)) return;
-  preloadedUrls.add(url);
-  const img = new Image();
-  img.src = url;
+  return new Promise((resolve) => {
+    if (!url) { resolve(); return; }
+    if (preloadedUrls.has(url)) { resolve(); return; }
+    const img = new Image();
+    img.onload = () => { preloadedUrls.add(url); resolve(); };
+    img.onerror = () => resolve();
+    img.src = url;
+  });
 }
 
 preloadImage(getResponsiveAsset("opening"));
@@ -115,9 +289,6 @@ function setupLobbyBackgrounds() {
 }
 setupLobbyBackgrounds();
 
-// ==========================================
-// 🗂️ МОДАЛЬНОЕ ОКНО ВЫБОРА ГЛАВ
-// ==========================================
 function toggleChaptersModal(show) {
   playSfx(show ? "ui_open" : "ui_close");
   const modal = document.getElementById("chapters-modal");
@@ -127,21 +298,13 @@ function toggleChaptersModal(show) {
 }
 
 // ==========================================
-// 📐 НЕЗАВИСИМАЯ КАЛИБРОВКА: ДЖИСОН / МИНХО / ХЁНДЖИН / МАФИЯ
+// 📐 НЕЗАВИСИМАЯ КАЛИБРОВКА
 // ==========================================
 function getDefaultCalib() {
   const isDesktop = window.innerWidth > 820;
   return isDesktop
-    ? {
-        jH: 85, jY: 0, jX: 8,
-        mH: 85, mY: 0, mX: 10,
-        hH: 74, hY: 0, hX: 8
-      }
-    : {
-        jH: 58, jY: -115, jX: -27,
-        mH: 58, mY: -115, mX: -16,
-        hH: 68, hY: -74, hX: -21
-      };
+    ? { jH: 85, jY: 0, jX: 8, mH: 85, mY: 0, mX: 10, hH: 74, hY: 0, hX: 8 }
+    : { jH: 58, jY: -115, jX: -27, mH: 58, mY: -115, mX: -16, hH: 68, hY: -74, hX: -21 };
 }
 
 let calib = getDefaultCalib();
@@ -186,8 +349,6 @@ function applyCalib() {
   const rH = isHyunjinRight ? calib.hH : calib.mH;
   const rY = isHyunjinRight ? calib.hY : calib.mY;
   const rX = isHyunjinRight ? calib.hX : calib.mX;
-
-  // Сдвигаем Босса Мафии и Бойца чуть правее, чтобы плечо не упиралось в край экрана
   const mafiaOffsetX = isMafiaLeft ? (window.innerWidth > 820 ? 5 : 14) : 0;
 
   slotL.style.height = `${calib.jH}vh`;
@@ -237,7 +398,6 @@ window.addEventListener("resize", () => {
   resizeLobbyCanvas();
 });
 
-// Smooth sprite crossfade helper
 let lastLeftSrc = "";
 let lastRightSrc = "";
 
@@ -269,25 +429,51 @@ function setSpriteSmooth(side, newSrc) {
   }
 }
 
-// Global State
+// ==========================================
+// 🎮 GLOBAL GAME STATE & 2 ШКАЛЫ (SYNC + CTRL)
+// ==========================================
 window.CHAPTERS = window.CHAPTERS || {};
 let activeChapNum = 1;
 let idx = 0;
-let sync = 25;
+let sync = 15;
+let ctrl = 15;
+let currentBgKey = "";
+let isTransitioning = false;
 let typing = false;
 let typeTimer = null;
 let currentFullText = "";
 let logHistory = [];
 
-function launchChapter(num) {
+function startNewRun() {
+  sync = 15;
+  ctrl = 15;
+  metaProgress.savedSync = 15;
+  metaProgress.savedCtrl = 15;
+  saveMetaProgress();
+  updateStatsUI();
+  launchChapter(1, true);
+}
+
+function launchChapter(num, resetStats = false) {
   ensureAudioStarted();
   playSfx("confirm");
   const chap = window.CHAPTERS[num];
   if (!chap) {
-    alert(`Файл chapter${num}.js ещё не подключён! Добавь его в папку игры.`);
+    alert(`Файл chapter${num}.js ещё не подключён!`);
     return;
   }
+
+  if (resetStats || num === 1) {
+    sync = 15;
+    ctrl = 15;
+  } else {
+    sync = metaProgress.savedSync || 15;
+    ctrl = metaProgress.savedCtrl || 15;
+  }
+  updateStatsUI();
+
   activeChapNum = num;
+  currentBgKey = "";
   document.getElementById("splash-num").textContent = chap.eyebrow;
   document.getElementById("splash-title").textContent = chap.title;
   document.getElementById("splash-desc").textContent = chap.desc;
@@ -302,6 +488,7 @@ function launchChapter(num) {
   }
 
   if (chap.script[0] && chap.script[0].bg && ASSETS[chap.script[0].bg]) {
+    currentBgKey = chap.script[0].bg;
     preloadImage(ASSETS[chap.script[0].bg]);
     document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[chap.script[0].bg]}')`;
   }
@@ -332,7 +519,8 @@ function beginActiveChapter() {
     document.getElementById("dialogue-wrap").style.display = "block";
     logHistory = [];
     resetCalib();
-    renderStep(0);
+    updateStatsUI();
+    renderStep(0, true);
   }, 450);
 }
 
@@ -356,7 +544,7 @@ function returnToMenu() {
 }
 
 function preloadUpcomingSteps(chap, currentIndex) {
-  for (let offset = 1; offset <= 3; offset++) {
+  for (let offset = 1; offset <= 4; offset++) {
     const s = chap.script[currentIndex + offset];
     if (!s) break;
     if (s.bg && ASSETS[s.bg]) preloadImage(ASSETS[s.bg]);
@@ -368,16 +556,56 @@ function preloadUpcomingSteps(chap, currentIndex) {
   }
 }
 
-function renderStep(stepIndex) {
+// ==========================================
+// 🎬 РЕНДЕР ШАГА С ПЛАВНЫМ ЗАТЕМНЕНИЕМ СЦЕНЫ
+// ==========================================
+async function renderStep(stepIndex, instant = false) {
   const chap = window.CHAPTERS[activeChapNum];
   if (!chap) return;
-  idx = stepIndex;
-  const step = chap.script[idx];
+  const step = chap.script[stepIndex];
   if (!step) return;
 
+  // Если меняется локация (bg) — делаем мягкий Fade-to-Black с предзагрузкой картинки!
+  if (!instant && step.bg && step.bg !== currentBgKey && ASSETS[step.bg]) {
+    if (isTransitioning) return;
+    isTransitioning = true;
+    const curtain = document.getElementById("scene-curtain");
+    curtain.classList.add("active");
+
+    await Promise.all([
+      preloadImage(ASSETS[step.bg]),
+      new Promise(r => setTimeout(r, 360))
+    ]);
+
+    currentBgKey = step.bg;
+    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
+    applyStepContent(chap, stepIndex, step);
+
+    requestAnimationFrame(() => {
+      curtain.classList.remove("active");
+      setTimeout(() => { isTransitioning = false; }, 320);
+    });
+    return;
+  }
+
+  if (step.bg && ASSETS[step.bg]) {
+    currentBgKey = step.bg;
+    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
+  }
+  applyStepContent(chap, stepIndex, step);
+}
+
+function applyStepContent(chap, stepIndex, step) {
+  idx = stepIndex;
   preloadUpcomingSteps(chap, idx);
 
+  if (step.achievement) unlockAchievement(step.achievement);
+  if (typeof step.cutscene === "string") unlockCG(step.cutscene);
+
   if (step.end) {
+    metaProgress.savedSync = sync;
+    metaProgress.savedCtrl = ctrl;
+    saveMetaProgress();
     showEnding(step);
     return;
   }
@@ -393,9 +621,6 @@ function renderStep(stepIndex) {
     playBgm(currentBgmKey === "theme1" ? "theme2" : "theme1");
   }
 
-  if (step.bg && ASSETS[step.bg]) {
-    document.getElementById("bg-layer").style.backgroundImage = `url('${ASSETS[step.bg]}')`;
-  }
   if (step.loc) document.getElementById("hud-location").textContent = step.loc;
   if (step.tag) document.getElementById("speaker-tag").textContent = step.tag;
 
@@ -477,9 +702,7 @@ function typeText(htmlText, speakerType = "narrator") {
   typeTimer = setInterval(() => {
     i += 2;
     tickCount++;
-    if (tickCount % 3 === 0) {
-      playTypeTick(speakerType);
-    }
+    if (tickCount % 3 === 0) playTypeTick(speakerType);
     if (i >= plain.length) {
       clearInterval(typeTimer);
       el.innerHTML = currentFullText;
@@ -491,6 +714,7 @@ function typeText(htmlText, speakerType = "narrator") {
 }
 
 function nextLine() {
+  if (isTransitioning) return;
   const chap = window.CHAPTERS[activeChapNum];
   if (!chap) return;
   const step = chap.script[idx];
@@ -520,9 +744,6 @@ function nextLine() {
   }
 }
 
-// =========================================================================
-// ⌨️ УПРАВЛЕНИЕ С КЛАВИАТУРЫ
-// =========================================================================
 document.addEventListener("keydown", (e) => {
   const opVisible = document.getElementById("opening-screen").style.display !== "none";
   const chVisible = document.getElementById("chapter-screen").style.display !== "none";
@@ -538,7 +759,7 @@ document.addEventListener("keydown", (e) => {
 
   const choicesOverlay = document.getElementById("choices-overlay");
   if (choicesOverlay && choicesOverlay.classList.contains("active")) {
-    const btns = choicesOverlay.querySelectorAll(".choice-btn");
+    const btns = choicesOverlay.querySelectorAll(".choice-btn:not(.locked)");
     if (e.key === "1" && btns[0]) { e.preventDefault(); btns[0].click(); }
     if (e.key === "2" && btns[1]) { e.preventDefault(); btns[1].click(); }
     if (e.key === "3" && btns[2]) { e.preventDefault(); btns[2].click(); }
@@ -563,6 +784,18 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// ==========================================
+// 🎯 ВЫБОРЫ С ПРОВЕРКАМИ И ВСПЛЫВАЮЩИМИ ДЕЛЬТАМИ
+// ==========================================
+function showStatDelta(badgeId, delta) {
+  const el = document.getElementById(badgeId);
+  if (!el || !delta) return;
+  el.className = "stat-delta-badge";
+  void el.offsetWidth;
+  el.textContent = delta > 0 ? `+${delta}%` : `${delta}%`;
+  el.classList.add(delta > 0 ? "show-plus" : "show-minus");
+}
+
 function showChoices(step) {
   playSfx("choice_open");
   const overlay = document.getElementById("choices-overlay");
@@ -577,42 +810,81 @@ function showChoices(step) {
   list.innerHTML = "";
 
   (step.options || []).forEach(opt => {
-    const btn = document.createElement("button");
-    btn.className = "choice-btn";
-    btn.innerHTML = `<span>${opt.label}</span><span class="choice-tag">${opt.tag || ""}</span>`;
-    btn.onmouseenter = () => playSfx("hover");
-    btn.onclick = () => {
-      sync = Math.max(0, Math.min(100, sync + (opt.syncDelta || 0)));
-      updateSyncUI();
-      overlay.classList.remove("active");
-      if (dWrap) dWrap.style.display = "block";
-      playSfx("select");
-      logHistory.push({ name: "ВЫБОР", text: opt.label });
-      updateLogUI();
+    const needSync = opt.reqSync || 0;
+    const needCtrl = opt.reqCtrl || 0;
+    const isLocked = (sync < needSync) || (ctrl < needCtrl);
+    const isSpecial = (needSync > 0 || needCtrl > 0);
 
-      if (typeof opt.next === "string" && chap) {
-        const targetIdx = chap.script.findIndex(s => s.id === opt.next);
-        renderStep(targetIdx !== -1 ? targetIdx : idx + 1);
-      } else {
-        renderStep(opt.next);
-      }
-    };
+    const btn = document.createElement("button");
+    btn.className = "choice-btn" + (isLocked ? " locked" : (isSpecial ? " special-unlocked" : ""));
+
+    let tagText = opt.tag || "";
+    if (isLocked) {
+      const reqParts = [];
+      if (needSync > 0) reqParts.push(`СИНХРОНИЗАЦИЯ ≥ ${needSync}%`);
+      if (needCtrl > 0) reqParts.push(`КОНТРОЛЬ ≥ ${needCtrl}%`);
+      tagText = `🔒 ${reqParts.join(" + ")}`;
+    } else if (isSpecial) {
+      tagText = `✨ ${opt.tag || "РЕЗОНАНС ОТКРЫТ"}`;
+    }
+
+    btn.innerHTML = `<span>${opt.label}</span><span class="choice-tag">${tagText}</span>`;
+
+    if (isLocked) {
+      btn.onclick = () => playSfx("locked");
+    } else {
+      btn.onmouseenter = () => playSfx("hover");
+      btn.onclick = () => {
+        const dSync = opt.syncDelta || 0;
+        const dCtrl = opt.ctrlDelta || 0;
+
+        sync = Math.max(0, Math.min(100, sync + dSync));
+        ctrl = Math.max(0, Math.min(100, ctrl + dCtrl));
+
+        if (ctrl >= 45) unlockAchievement("cold_executioner");
+        if (opt.achievement) unlockAchievement(opt.achievement);
+
+        updateStatsUI();
+        overlay.classList.remove("active");
+        if (dWrap) dWrap.style.display = "block";
+
+        showStatDelta("sync-delta", dSync);
+        showStatDelta("ctrl-delta", dCtrl);
+
+        playSfx("select");
+        logHistory.push({ name: "ВЫБОР", text: opt.label });
+        updateLogUI();
+
+        if (typeof opt.next === "string" && chap) {
+          const targetIdx = chap.script.findIndex(s => s.id === opt.next);
+          renderStep(targetIdx !== -1 ? targetIdx : idx + 1);
+        } else {
+          renderStep(opt.next);
+        }
+      };
+    }
     list.appendChild(btn);
   });
 
   overlay.classList.add("active");
 }
 
-function updateSyncUI() {
-  document.getElementById("sync-fill").style.width = sync + "%";
-  document.getElementById("sync-val").textContent = sync + "%";
+function updateStatsUI() {
+  const sFill = document.getElementById("sync-fill");
+  const sVal = document.getElementById("sync-val");
+  const cFill = document.getElementById("ctrl-fill");
+  const cVal = document.getElementById("ctrl-val");
+  if (sFill) sFill.style.width = sync + "%";
+  if (sVal) sVal.textContent = sync + "%";
+  if (cFill) cFill.style.width = ctrl + "%";
+  if (cVal) cVal.textContent = ctrl + "%";
 }
 
 function showEnding(step) {
   playSfx("confirm");
   document.getElementById("dialogue-wrap").style.display = "none";
   const endScreen = document.getElementById("ending-screen");
-  const outcome = step.getOutcome ? step.getOutcome(sync) : {
+  const outcome = step.getOutcome ? step.getOutcome(sync, ctrl) : {
     stamp: `ГЛАВА ${activeChapNum} ЗАВЕРШЕНА`,
     title: "ПРОДОЛЖЕНИЕ СЛЕДУЕТ",
     desc: "Глава пройдена.",
@@ -623,6 +895,7 @@ function showEnding(step) {
   document.getElementById("ending-title").textContent = outcome.title;
   document.getElementById("ending-desc").textContent = outcome.desc;
   document.getElementById("final-sync").textContent = sync + "%";
+  document.getElementById("final-ctrl").textContent = ctrl + "%";
   document.getElementById("ending-next-hint").textContent = outcome.nextHint || "";
 
   const nextBtn = document.getElementById("btn-next-chapter");
@@ -638,7 +911,7 @@ function showEnding(step) {
 
 function proceedNextChapter() {
   document.getElementById("ending-screen").classList.remove("active");
-  launchChapter(activeChapNum + 1);
+  launchChapter(activeChapNum + 1, false);
 }
 
 function togglePanel(id) {
@@ -675,7 +948,7 @@ function triggerFlash() {
 }
 
 // =========================================================================
-// 🌧️ ЛЁГКИЙ RAIN CANVAS + LOBBY PARTICLES
+// 🌧️ RAIN CANVAS + LOBBY PARTICLES
 // =========================================================================
 const canvas = document.getElementById("fx-canvas");
 const ctx = canvas ? canvas.getContext("2d") : null;
@@ -690,8 +963,7 @@ function resizeCanvas() {
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
     len: 12 + Math.random() * 16,
-    speed: 9 + Math.random() * 9,
-    alpha: 0.14 + Math.random() * 0.22
+    speed: 9 + Math.random() * 9
   }));
 }
 resizeCanvas();
@@ -759,7 +1031,7 @@ function drawLobbySparks() {
 drawLobbySparks();
 
 // =========================================================================
-// 🎧 AUDIO ENGINE + РАСШИРЕННЫЕ SFX (ВЫСТРЕЛЫ, УДАРЫ, ТАЙМЕР, СЕРДЦЕБИЕНИЕ)
+// 🎧 AUDIO ENGINE + SFX
 // =========================================================================
 let audioCtx = null;
 let audioOn = false;
@@ -806,9 +1078,7 @@ function toggleAudio(forceOn = null, isAuto = false) {
   if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
 
   const nextState = forceOn !== null ? forceOn : !audioOn;
-  if (!isAuto) {
-    userMutedExplicitly = !nextState;
-  }
+  if (!isAuto) userMutedExplicitly = !nextState;
   audioOn = nextState;
   updateAudioButtonsUI();
 
@@ -856,7 +1126,6 @@ function playBgm(trackKey) {
 
   if (currentBgmKey === trackKey && activeBgmAudio && !activeBgmAudio.paused) return;
   currentBgmKey = trackKey;
-
   if (!audioOn) return;
 
   if (activeBgmAudio) {
@@ -950,7 +1219,6 @@ function playTypeTick(speaker) {
   osc.stop(now + 0.03);
 }
 
-// Генератор белого шума для выстрелов, взрывов и ударов
 function playNoiseBurst(duration, filterFreq, filterType, volume) {
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
@@ -1009,6 +1277,29 @@ function playSfx(type) {
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + 0.03);
 
+  } else if (type === "locked") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.setValueAtTime(120, now + 0.08);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.17);
+
+  } else if (type === "achievement") {
+    const o2 = audioCtx.createOscillator();
+    osc.type = "triangle";
+    o2.type = "sine";
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.setValueAtTime(880, now + 0.09);
+    o2.frequency.setValueAtTime(1174.66, now + 0.18);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    osc.connect(gain); o2.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now); o2.start(now + 0.18);
+    osc.stop(now + 0.46); o2.stop(now + 0.46);
+
   } else if (type === "select" || type === "confirm") {
     const osc2 = audioCtx.createOscillator();
     osc.type = "triangle";
@@ -1042,7 +1333,6 @@ function playSfx(type) {
     osc.start(now); osc.stop(now + 0.1);
 
   } else if (type === "gunshot") {
-    // Сочный выстрел: резкий щелчок + пороховой хвост
     playNoiseBurst(0.28, 1800, "bandpass", 0.42);
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(220, now);
@@ -1053,7 +1343,6 @@ function playSfx(type) {
     osc.start(now); osc.stop(now + 0.19);
 
   } else if (type === "impact" || type === "flash" || type === "explosion") {
-    // Тяжёлый удар / ДЫЩЬ / выбитая дверь / падение из вентиляции
     playNoiseBurst(0.35, 420, "lowpass", 0.36);
     osc.type = "triangle";
     osc.frequency.setValueAtTime(150, now);
@@ -1064,7 +1353,6 @@ function playSfx(type) {
     osc.start(now); osc.stop(now + 0.46);
 
   } else if (type === "slash") {
-    // Резкий свист удара в рукопашной
     playNoiseBurst(0.16, 2600, "highpass", 0.25);
     osc.type = "sine";
     osc.frequency.setValueAtTime(520, now);
@@ -1075,7 +1363,6 @@ function playSfx(type) {
     osc.start(now); osc.stop(now + 0.16);
 
   } else if (type === "beep") {
-    // Двойной писк таймера бомбы 03:00
     osc.type = "sine";
     osc.frequency.setValueAtTime(1320, now);
     osc.frequency.setValueAtTime(1320, now + 0.14);
@@ -1087,7 +1374,6 @@ function playSfx(type) {
     osc.start(now); osc.stop(now + 0.25);
 
   } else if (type === "snip") {
-    // Металлический щелчок перерезанного провода
     playNoiseBurst(0.07, 4500, "highpass", 0.32);
     osc.type = "square";
     osc.frequency.setValueAtTime(1800, now);
@@ -1098,7 +1384,6 @@ function playSfx(type) {
     osc.start(now); osc.stop(now + 0.08);
 
   } else if (type === "heartbeat") {
-    // Глухой двойной стук сердца (тук-тук)
     osc.type = "sine";
     osc.frequency.setValueAtTime(72, now);
     osc.frequency.exponentialRampToValueAtTime(34, now + 0.12);
