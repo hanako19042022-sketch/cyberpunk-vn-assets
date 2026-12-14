@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GHOST IN THE CODE // Cyberpunk Visual Novel</title>
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
 <div id="app">
@@ -36,7 +36,7 @@
     </div>
     <div id="slot-right" class="char-slot" style="opacity:0;">
       <img id="img-right-fade" class="char-sprite fade-ghost" alt="" />
-      <img id="img-right" class="char-sprite" alt="Minho / Hyunjin" />
+      <img id="img-right" class="char-sprite" alt="Minho / Hyunjin / Ghost" />
     </div>
   </div>
 
@@ -146,7 +146,7 @@
     <div class="lobby-top-bar">
       <div class="telemetry-pill hide-mobile">
         <span class="pulse-dot"></span>
-        <span>SYS.ONLINE // NEURAL_LINK v4.2</span>
+        <span>SYS.ONLINE // NEURAL_LINK v5.0</span>
       </div>
       <div class="lobby-top-right">
         <div class="telemetry-pill right hide-mobile">
@@ -197,10 +197,10 @@
             <span class="chap-name">Тень на снимке</span>
             <span class="chap-status">● ДОСТУПНО</span>
           </button>
-          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(5, false)">
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(5, false)">
             <span class="chap-num">CHAPTER V // ФИНАЛ</span>
             <span class="chap-name">Цена свободы</span>
-            <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
+            <span class="chap-status">● ДОСТУПНО</span>
           </button>
         </div>
       </div>
@@ -210,7 +210,7 @@
     <div id="achievements-modal" class="chapters-modal" onclick="if(event.target===this) closeAchievementsModal()">
       <div class="chapters-modal-card">
         <div class="modal-header">
-          <span>ДОСТИЖЕНИЯ // NEURAL_TROPHIES (<span id="ach-counter">0/14</span>)</span>
+          <span>ДОСТИЖЕНИЯ // NEURAL_TROPHIES (<span id="ach-counter">0/18</span>)</span>
           <button class="close-modal" onclick="closeAchievementsModal()">✕</button>
         </div>
         <div class="ach-grid" id="achievements-list"></div>
@@ -221,7 +221,7 @@
     <div id="gallery-modal" class="chapters-modal" onclick="if(event.target===this) closeGalleryModal()">
       <div class="chapters-modal-card">
         <div class="modal-header">
-          <span>АРХИВ КАТСЦЕН // MEMORY_DUMP (<span id="cg-counter">0/6</span>)</span>
+          <span>АРХИВ КАТСЦЕН // MEMORY_DUMP (<span id="cg-counter">0/10</span>)</span>
           <button class="close-modal" onclick="closeGalleryModal()">✕</button>
         </div>
         <div class="gallery-grid" id="gallery-list"></div>
@@ -252,7 +252,7 @@
       <h2 id="ending-title">ФИНАЛ ГЛАВЫ</h2>
       <p id="ending-desc"></p>
       <div class="dossier-stats">
-        СИНХРОНИЗАЦИЯ: <span id="final-sync">15%</span> &nbsp;|&nbsp; КОНТРОЛЬ: <span id="final-ctrl">15%</span>
+        СИНХРОНИЗАЦИЯ: <span id="final-sync">15%</span>  |  КОНТРОЛЬ: <span id="final-ctrl">15%</span>
         <div id="ending-next-hint"></div>
       </div>
       <div class="dossier-actions">
@@ -264,10 +264,11 @@
 </div>
 
 <!-- Modular Chapter Scripts -->
-<script src="chapter1.js?v=24"></script>
-<script src="chapter2.js?v=24"></script>
-<script src="chapter3.js?v=24"></script>
-<script src="chapter4.js?v=24"></script>
-<script src="engine.js?v=24"></script>
+<script src="chapter1.js?v=25"></script>
+<script src="chapter2.js?v=25"></script>
+<script src="chapter3.js?v=25"></script>
+<script src="chapter4.js?v=25"></script>
+<script src="chapter5.js?v=25"></script>
+<script src="engine.js?v=25"></script>
 </body>
 </html>

@@ -19,6 +19,11 @@ const ASSETS = {
   bg_empty_lot: asset("bg_empty_lot.PNG"),
   bg_hyunjin_room: asset("bg_hyunjin_room.PNG"),
 
+  // Chapter 5 Backgrounds
+  bg_lab: asset("Bg_laboratory.JPG"),
+  bg_cyberspace: asset("Bg_cyberspace.JPG"),
+  bg_sea_sunset: asset("Bg_sea_sunset.JPG"),
+
   opening: asset("Opening_screen_horizontal.jpg"),
   opening_mobile: asset("Opening_screen.PNG"),
   chapter1: asset("Chapter’s_title_screen_horizontal.PNG"),
@@ -38,7 +43,28 @@ const ASSETS = {
   cutscene5: asset("Cutscene_5_horizontal.PNG"),
   cutscene5_mobile: asset("Cutscene_5.PNG"),
 
+  // Chapter 5 Memory Slideshow
+  memory_1: asset("Memory_1.PNG"),
+  memory_2: asset("Memory_2.PNG"),
+  memory_3: asset("Memory_3.PNG"),
+  memory_4: asset("Memory_4.PNG"),
+  memory_5: asset("Memory_5.PNG"),
+  memory_6: asset("Memory_6.PNG"),
+
+  // Chapter 5 Final Cutscenes
+  ending_1: asset("Ending_1_horizontal.PNG"),
+  ending_1_mobile: asset("Ending_1.JPG"),
+  ending_2: asset("Ending_2_horizontal.PNG"),
+  ending_2_mobile: asset("Ending_2.JPG"),
+  ending_3: asset("Ending_3_horizontal.PNG"),
+  ending_3_mobile: asset("Ending_3.PNG"),
+  ending_4: asset("Ending_4_horizontal.PNG"),
+  ending_4_mobile: asset("Ending_4.PNG"),
+
   guardians: asset("Guardians.PNG"),
+
+  // Ghost Sprite
+  ghost_normal: asset("Ghost.PNG"),
 
   // Jisung Sprites
   j_normal: asset("Jisung_normal.PNG"),
@@ -115,7 +141,11 @@ const ACHIEVEMENTS_DB = [
   { id: "cold_tracker", icon: "🛞", title: "Следопыт в пепле", desc: "Вычислить операцию зачистки по следам тяжёлой техники на пустыре.", secret: true },
   { id: "ghost_whisper", icon: "🕯️", title: "Сквозь чужие нити", desc: "Раскрыть закрытый выбор резонанса перед лицом одержимого Хёнджина.", secret: true },
   { id: "cold_executioner", icon: "❄️", title: "Ледяной палач", desc: "Накопить 45%+ Контроля, не дрогнув ни перед врагом, ни перед хакером.", secret: true },
-  { id: "true_resonance", icon: "💠", title: "Полный резонанс", desc: "Раскрыть закрытый выбор доверия в кабинете Главы Мафии.", secret: true }
+  { id: "true_resonance", icon: "💠", title: "Полный резонанс", desc: "Раскрыть закрытый выбор доверия в кабинете Главы Мафии.", secret: true },
+  { id: "end_true", icon: "🌅", title: "Закат у моря", desc: "Открыть Истинную концовку: принять прошлое и обрести свободу." },
+  { id: "end_gameover", icon: "🌑", title: "Слияние с тенью", desc: "Открыть Провальную концовку: уступить сознание Джисона Призраку.", secret: true },
+  { id: "end_tragic", icon: "🕊️", title: "Пустая оболочка", desc: "Открыть Трагичную концовку: спасти Минхо ценой всей памяти.", secret: true },
+  { id: "end_secret", icon: "👑", title: "Короли пепла", desc: "Открыть Секретную концовку: подчинить Призрака и захватить город.", secret: true }
 ];
 
 const GALLERY_DB = [
@@ -124,7 +154,11 @@ const GALLERY_DB = [
   { id: "cutscene3_1", title: "Глава III // Приземление из вентиляции" },
   { id: "cutscene3_2", title: "Глава III // Минута тишины в подвале" },
   { id: "cutscene4", title: "Глава IV // Искажённый снимок" },
-  { id: "cutscene5", title: "Глава IV // Тень над диваном" }
+  { id: "cutscene5", title: "Глава IV // Тень над диваном" },
+  { id: "ending_1", title: "Финал I // Закат у моря (True Ending)" },
+  { id: "ending_2", title: "Финал II // Слияние с тенью (Bad Ending)" },
+  { id: "ending_3", title: "Финал III // Пустая оболочка (Tragic Ending)" },
+  { id: "ending_4", title: "Финал IV // Короли пепла (Secret Ending)" }
 ];
 
 const STORAGE_KEY = "ghost_in_the_code_meta_v1";
@@ -457,11 +491,14 @@ function clearComposite(side) {
 let lastLeftSrc = "";
 let lastRightSrc = "";
 
-function setSpriteSmooth(side, newSrc) {
+function setSpriteSmooth(side, newSrc, isGhostEntity = false) {
   clearComposite(side);
+  const slot = document.getElementById(side === "left" ? "slot-left" : "slot-right");
   const mainImg = document.getElementById(side === "left" ? "img-left" : "img-right");
   const ghostImg = document.getElementById(side === "left" ? "img-left-fade" : "img-right-fade");
   const prevSrc = side === "left" ? lastLeftSrc : lastRightSrc;
+
+  if (slot) slot.classList.toggle("ghost-entity", Boolean(isGhostEntity));
 
   if (prevSrc === newSrc) return;
   if (side === "left") lastLeftSrc = newSrc;
@@ -628,6 +665,13 @@ async function renderStep(stepIndex, instant = false) {
   const step = chap.script[stepIndex];
   if (!step) return;
 
+  if (typeof step.branchCheck === "function") {
+    const targetId = step.branchCheck(sync, ctrl);
+    const targetIdx = chap.script.findIndex(s => s.id === targetId);
+    renderStep(targetIdx !== -1 ? targetIdx : stepIndex + 1, instant);
+    return;
+  }
+
   if (!instant && step.bg && step.bg !== currentBgKey && ASSETS[step.bg]) {
     if (isTransitioning) return;
     isTransitioning = true;
@@ -706,6 +750,7 @@ function applyStepContent(chap, stepIndex, step) {
 
   if (step.left === null) {
     clearComposite("left");
+    slotL.classList.remove("ghost-entity");
     currentLeftKey = "";
     slotL.style.opacity = "0";
   } else if (step.left && step.left.startsWith("hj_possessed")) {
@@ -714,12 +759,13 @@ function applyStepContent(chap, stepIndex, step) {
     setCompositeHyunjin("left", mode);
   } else if (step.left && ASSETS[step.left]) {
     currentLeftKey = step.left;
-    setSpriteSmooth("left", ASSETS[step.left]);
+    setSpriteSmooth("left", ASSETS[step.left], step.left === "ghost_normal");
     slotL.style.opacity = "1";
   }
 
   if (step.right === null) {
     clearComposite("right");
+    slotR.classList.remove("ghost-entity");
     currentRightKey = "";
     slotR.style.opacity = "0";
   } else if (step.right && step.right.startsWith("hj_possessed")) {
@@ -728,7 +774,7 @@ function applyStepContent(chap, stepIndex, step) {
     setCompositeHyunjin("right", mode);
   } else if (step.right && ASSETS[step.right]) {
     currentRightKey = step.right;
-    setSpriteSmooth("right", ASSETS[step.right]);
+    setSpriteSmooth("right", ASSETS[step.right], step.right === "ghost_normal");
     slotR.style.opacity = "1";
   }
 
@@ -957,6 +1003,11 @@ function showEnding(step) {
   playSfx("confirm");
   document.getElementById("dialogue-wrap").style.display = "none";
   const endScreen = document.getElementById("ending-screen");
+  const card = endScreen.querySelector(".dossier-card");
+  if (card) {
+    card.className = "dossier-card" + (step.endingType ? ` ending-${step.endingType}` : "");
+  }
+
   const outcome = step.getOutcome ? step.getOutcome(sync, ctrl) : {
     stamp: `ГЛАВА ${activeChapNum} ЗАВЕРШЕНА`,
     title: "ПРОДОЛЖЕНИЕ СЛЕДУЕТ",
@@ -1506,4 +1557,4 @@ window.addEventListener("DOMContentLoaded", () => {
   };
   window.addEventListener("pointerdown", unlockOnFirstGesture);
   window.addEventListener("keydown", unlockOnFirstGesture);
-});
+}); 

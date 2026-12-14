@@ -1351,3 +1351,53 @@ body, html {
       drop-shadow(-4px 0 #39ff14) drop-shadow(4px 0 #ff002b);
   }
 }
+/* =========================================================
+   👻 GHOST SPRITE FX & 4 ENDING DOSSIER THEMES
+   ========================================================= */
+.char-slot.ghost-entity .char-sprite {
+  animation: ghost-entity-pulse 2.6s infinite steps(1, end);
+}
+
+@keyframes ghost-entity-pulse {
+  0%, 74%, 79%, 91%, 100% {
+    transform: translate(0, 0) scale(1);
+    filter: contrast(1.18) drop-shadow(-3px 0 rgba(57, 255, 20, 0.55)) drop-shadow(3px 0 rgba(255, 0, 43, 0.65));
+  }
+  75% {
+    transform: translate(-6px, 2px) skewX(-3deg);
+    filter: invert(0.88) contrast(1.8) drop-shadow(-6px 0 #39ff14) drop-shadow(6px 0 #ff002b);
+  }
+  77% {
+    transform: translate(6px, -2px) skewX(3deg);
+    filter: contrast(2) saturate(0.4) drop-shadow(-5px 0 #ff002b) drop-shadow(5px 0 #39ff14);
+  }
+  92% {
+    transform: translate(-3px, 1px);
+    filter: invert(0.4) contrast(1.6);
+  }
+}
+
+/* Темы финальной карточки досье для 4 концовок */
+.dossier-card.ending-true {
+  border-color: var(--neon-gold);
+  box-shadow: 0 0 50px rgba(255, 209, 102, 0.32);
+}
+.dossier-card.ending-true .dossier-stamp { color: var(--neon-gold); }
+
+.dossier-card.ending-secret {
+  border-color: var(--neon-purple);
+  box-shadow: 0 0 50px rgba(184, 77, 255, 0.35);
+}
+.dossier-card.ending-secret .dossier-stamp { color: #d38cff; }
+
+.dossier-card.ending-tragic {
+  border-color: #8899b5;
+  box-shadow: 0 0 40px rgba(136, 153, 181, 0.25);
+}
+.dossier-card.ending-tragic .dossier-stamp { color: #b5c4dc; }
+
+.dossier-card.ending-gameover {
+  border-color: #ff002b;
+  box-shadow: 0 0 55px rgba(255, 0, 43, 0.42);
+}
+.dossier-card.ending-gameover .dossier-stamp { color: #ff2a55; }
