@@ -573,6 +573,8 @@ function beginActiveChapter() {
   setTimeout(() => {
     ch.style.display = "none";
     document.getElementById("top-hud").style.display = "flex";
+    const appEl = document.getElementById("app");
+    if (appEl) appEl.classList.toggle("chapter-dark", Boolean(window.CHAPTERS[activeChapNum]?.darkMode));
     document.getElementById("dialogue-wrap").style.display = "block";
     logHistory = [];
     resetCalib();
@@ -592,6 +594,8 @@ function returnToMenu() {
   document.getElementById("guardians-layer").classList.remove("active");
   document.getElementById("top-hud").style.display = "none";
   document.getElementById("dialogue-wrap").style.display = "none";
+  const appEl = document.getElementById("app");
+  if (appEl) appEl.classList.remove("chapter-dark");
 
   const lobbyBtn = document.getElementById("lobby-audio-btn");
   if (lobbyBtn) lobbyBtn.style.display = "inline-block";
@@ -688,8 +692,9 @@ function applyStepContent(chap, stepIndex, step) {
     const cUrl = getResponsiveAsset(cKey);
     if (cUrl) document.getElementById("cutscene-img").src = cUrl;
     cutLayer.classList.add("active");
+    cutLayer.classList.toggle("cutscene-glitch", Boolean(step.cutsceneGlitch));
   } else if (step.cutscene === false) {
-    cutLayer.classList.remove("active");
+    cutLayer.classList.remove("active", "cutscene-glitch");
   }
 
   const guardLayer = document.getElementById("guardians-layer");
@@ -1272,6 +1277,7 @@ function playTypeTick(speaker) {
   if (speaker === "jisung") baseFreq = 680 + Math.random() * 60;
   else if (speaker === "minho") baseFreq = 390 + Math.random() * 35;
   else if (speaker === "hyunjin") baseFreq = 510 + Math.random() * 45;
+  else if (speaker === "ghost") baseFreq = 240 + Math.random() * 90;
   else baseFreq = 480 + Math.random() * 30;
 
   osc.type = "sine";

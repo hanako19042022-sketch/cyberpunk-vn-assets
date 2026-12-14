@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GHOST IN THE CODE // Cyberpunk Visual Novel</title>
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
 <div id="app">
@@ -192,8 +192,13 @@
             <span class="chap-name">Гамбит в Золотом Лотосе</span>
             <span class="chap-status">● ДОСТУПНО</span>
           </button>
-          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(4, false)">
-            <span class="chap-num">CHAPTER IV // ФИНАЛ</span>
+          <button class="chap-card" onclick="toggleChaptersModal(false); launchChapter(4, false)">
+            <span class="chap-num">CHAPTER IV // THE GHOST IN THE STATIC</span>
+            <span class="chap-name">Тень на снимке</span>
+            <span class="chap-status">● ДОСТУПНО</span>
+          </button>
+          <button class="chap-card locked-soon" onclick="toggleChaptersModal(false); launchChapter(5, false)">
+            <span class="chap-num">CHAPTER V // ФИНАЛ</span>
             <span class="chap-name">Цена свободы</span>
             <span class="chap-status dim">◌ В РАЗРАБОТКЕ</span>
           </button>
@@ -205,7 +210,7 @@
     <div id="achievements-modal" class="chapters-modal" onclick="if(event.target===this) closeAchievementsModal()">
       <div class="chapters-modal-card">
         <div class="modal-header">
-          <span>ДОСТИЖЕНИЯ // NEURAL_TROPHIES (<span id="ach-counter">0/9</span>)</span>
+          <span>ДОСТИЖЕНИЯ // NEURAL_TROPHIES (<span id="ach-counter">0/14</span>)</span>
           <button class="close-modal" onclick="closeAchievementsModal()">✕</button>
         </div>
         <div class="ach-grid" id="achievements-list"></div>
@@ -216,7 +221,7 @@
     <div id="gallery-modal" class="chapters-modal" onclick="if(event.target===this) closeGalleryModal()">
       <div class="chapters-modal-card">
         <div class="modal-header">
-          <span>АРХИВ КАТСЦЕН // MEMORY_DUMP (<span id="cg-counter">0/4</span>)</span>
+          <span>АРХИВ КАТСЦЕН // MEMORY_DUMP (<span id="cg-counter">0/6</span>)</span>
           <button class="close-modal" onclick="closeGalleryModal()">✕</button>
         </div>
         <div class="gallery-grid" id="gallery-list"></div>
@@ -259,10 +264,10 @@
 </div>
 
 <!-- Modular Chapter Scripts -->
-<script src="chapter1.js?v=21"></script>
-<script src="chapter2.js?v=21"></script>
-<script src="chapter3.js?v=21"></script>
-<script src="chapter4.js?v=21"></script>
-<script src="engine.js?v=21"></script>
+<script src="chapter1.js?v=22"></script>
+<script src="chapter2.js?v=22"></script>
+<script src="chapter3.js?v=22"></script>
+<script src="chapter4.js?v=22"></script>
+<script src="engine.js?v=22"></script>
 </body>
 </html>
