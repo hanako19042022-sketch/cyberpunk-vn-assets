@@ -14,6 +14,11 @@ const ASSETS = {
   bg_basement: asset("Bg_basement.JPG"),
   bg_office: asset("Bg_office.JPG"),
 
+  // Chapter 4 Backgrounds
+  bg_bunker_north: asset("bg_bunker_north.PNG"),
+  bg_empty_lot: asset("bg_empty_lot.PNG"),
+  bg_hyunjin_room: asset("bg_hyunjin_room.PNG"),
+
   opening: asset("Opening_screen_horizontal.jpg"),
   opening_mobile: asset("Opening_screen.PNG"),
   chapter1: asset("Chapter’s_title_screen_horizontal.PNG"),
@@ -28,6 +33,10 @@ const ASSETS = {
   cutscene3_1_mobile: asset("Cutscene_3_1.JPG"),
   cutscene3_2: asset("Cutscene_3_2_horizontal.PNG"),
   cutscene3_2_mobile: asset("Cutscene_3_2.PNG"),
+  cutscene4: asset("Cutscene_4_horizontal.PNG"),
+  cutscene4_mobile: asset("Cutscene_4.PNG"),
+  cutscene5: asset("Cutscene_5_horizontal.PNG"),
+  cutscene5_mobile: asset("Cutscene_5.PNG"),
 
   guardians: asset("Guardians.PNG"),
 
@@ -71,6 +80,10 @@ const ASSETS = {
   h_surprised: asset("Hyunjin_surprised.PNG"),
   h_thinking: asset("Hyunjin_thinking.PNG"),
 
+  // Possessed Hyunjin Composite Parts
+  hj_body: asset("Hyunjin_possesed_body.PNG"),
+  hj_head: asset("Hyunjin_possesed_head.PNG"),
+
   // Mafia Sprites
   mafia_boss: asset("Mafia_boss.PNG"),
   mafia_boss_smirk: asset("Mafia_boss_smirk.PNG"),
@@ -96,6 +109,11 @@ const ACHIEVEMENTS_DB = [
   { id: "vent_drop", icon: "🕳️", title: "С неба на голову", desc: "Эффектно свалиться на Минхо прямо из вентиляции в подвале Мафии." },
   { id: "bomb_defuse", icon: "⏱️", title: "Четыре секунды до пепла", desc: "Обезвредить бомбу в кабинете Главы Мафии." },
   { id: "ch3_done", icon: "👻", title: "Двое против Призрака", desc: "Завершить Главу III и выжить в руинах империи." },
+  { id: "empty_lot", icon: "🏚️", title: "Стерто с лица земли", desc: "Вернуться на место берлоги и обнаружить пустырь без единого следа." },
+  { id: "puppet_master", icon: "🎭", title: "Нити марионетки", desc: "Столкнуться лицом к лицу с Призраком в гараже Хёнджина." },
+  { id: "ch4_done", icon: "🧠", title: "Вглубь чужой памяти", desc: "Завершить Главу IV и решиться на погружение в биочип Джисона." },
+  { id: "cold_tracker", icon: "🛞", title: "Следопыт в пепле", desc: "Вычислить операцию зачистки по следам тяжёлой техники на пустыре.", secret: true },
+  { id: "ghost_whisper", icon: "🕯️", title: "Сквозь чужие нити", desc: "Раскрыть закрытый выбор резонанса перед лицом одержимого Хёнджина.", secret: true },
   { id: "cold_executioner", icon: "❄️", title: "Ледяной палач", desc: "Накопить 45%+ Контроля, не дрогнув ни перед врагом, ни перед хакером.", secret: true },
   { id: "true_resonance", icon: "💠", title: "Полный резонанс", desc: "Раскрыть закрытый выбор доверия в кабинете Главы Мафии.", secret: true }
 ];
@@ -104,7 +122,9 @@ const GALLERY_DB = [
   { id: "cutscene1", title: "Глава I // У кирпичной стены" },
   { id: "cutscene2", title: "Глава II // Вспышка в порту" },
   { id: "cutscene3_1", title: "Глава III // Приземление из вентиляции" },
-  { id: "cutscene3_2", title: "Глава III // Минута тишины в подвале" }
+  { id: "cutscene3_2", title: "Глава III // Минута тишины в подвале" },
+  { id: "cutscene4", title: "Глава IV // Искажённый снимок" },
+  { id: "cutscene5", title: "Глава IV // Тень над диваном" }
 ];
 
 const STORAGE_KEY = "ghost_in_the_code_meta_v1";
@@ -336,7 +356,7 @@ function applyCalib() {
   const slotR = document.getElementById("slot-right");
   if (!slotL || !slotR) return;
 
-  const isHyunjinRight = currentRightKey && currentRightKey.startsWith("h_");
+  const isHyunjinRight = currentRightKey && (currentRightKey.startsWith("h_") || currentRightKey.startsWith("hj_possessed"));
   const isMafiaLeft = currentLeftKey && currentLeftKey.startsWith("mafia_");
 
   const grpMinho = document.getElementById("calib-group-minho");
@@ -398,10 +418,47 @@ window.addEventListener("resize", () => {
   resizeLobbyCanvas();
 });
 
+// ==========================================
+// 🎭 COMPOSITE POSSESSED HYUNJIN (360° HEAD SPIN)
+// ==========================================
+function setCompositeHyunjin(side, mode) {
+  const slot = document.getElementById(side === "left" ? "slot-left" : "slot-right");
+  const mainImg = document.getElementById(side === "left" ? "img-left" : "img-right");
+  const ghostImg = document.getElementById(side === "left" ? "img-left-fade" : "img-right-fade");
+
+  mainImg.style.opacity = "0";
+  if (ghostImg) ghostImg.style.opacity = "0";
+  if (side === "left") lastLeftSrc = "";
+  else lastRightSrc = "";
+
+  let comp = slot.querySelector(".composite-char");
+  if (!comp) {
+    comp = document.createElement("div");
+    comp.className = "composite-char";
+    comp.innerHTML = `
+      <img class="hj-body-glitch" src="${ASSETS.hj_body}" alt="">
+      <img class="hj-head-spin" src="${ASSETS.hj_head}" alt="">
+    `;
+    slot.appendChild(comp);
+  }
+  comp.classList.remove("critical", "collapse");
+  if (mode === "critical") comp.classList.add("critical");
+  if (mode === "collapse") comp.classList.add("collapse");
+  slot.style.opacity = "1";
+}
+
+function clearComposite(side) {
+  const slot = document.getElementById(side === "left" ? "slot-left" : "slot-right");
+  if (!slot) return;
+  const comp = slot.querySelector(".composite-char");
+  if (comp) comp.remove();
+}
+
 let lastLeftSrc = "";
 let lastRightSrc = "";
 
 function setSpriteSmooth(side, newSrc) {
+  clearComposite(side);
   const mainImg = document.getElementById(side === "left" ? "img-left" : "img-right");
   const ghostImg = document.getElementById(side === "left" ? "img-left-fade" : "img-right-fade");
   const prevSrc = side === "left" ? lastLeftSrc : lastRightSrc;
@@ -527,6 +584,8 @@ function beginActiveChapter() {
 function returnToMenu() {
   playSfx("ui_close");
   clearInterval(typeTimer);
+  clearComposite("left");
+  clearComposite("right");
   document.getElementById("ending-screen").classList.remove("active");
   document.getElementById("choices-overlay").classList.remove("active");
   document.getElementById("cutscene-layer").classList.remove("active");
@@ -565,7 +624,6 @@ async function renderStep(stepIndex, instant = false) {
   const step = chap.script[stepIndex];
   if (!step) return;
 
-  // Если меняется локация (bg) — делаем мягкий Fade-to-Black с предзагрузкой картинки!
   if (!instant && step.bg && step.bg !== currentBgKey && ASSETS[step.bg]) {
     if (isTransitioning) return;
     isTransitioning = true;
@@ -642,8 +700,13 @@ function applyStepContent(chap, stepIndex, step) {
   const slotR = document.getElementById("slot-right");
 
   if (step.left === null) {
+    clearComposite("left");
     currentLeftKey = "";
     slotL.style.opacity = "0";
+  } else if (step.left && step.left.startsWith("hj_possessed")) {
+    currentLeftKey = step.left;
+    const mode = step.left.split(":")[1] || "normal";
+    setCompositeHyunjin("left", mode);
   } else if (step.left && ASSETS[step.left]) {
     currentLeftKey = step.left;
     setSpriteSmooth("left", ASSETS[step.left]);
@@ -651,8 +714,13 @@ function applyStepContent(chap, stepIndex, step) {
   }
 
   if (step.right === null) {
+    clearComposite("right");
     currentRightKey = "";
     slotR.style.opacity = "0";
+  } else if (step.right && step.right.startsWith("hj_possessed")) {
+    currentRightKey = step.right;
+    const mode = step.right.split(":")[1] || "normal";
+    setCompositeHyunjin("right", mode);
   } else if (step.right && ASSETS[step.right]) {
     currentRightKey = step.right;
     setSpriteSmooth("right", ASSETS[step.right]);
